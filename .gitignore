@@ -11,3 +11,6 @@ __pycache__/
 
 # Office temp files
 ~$*
+
+# Presentation slides (kept local only)
+*.pptx
