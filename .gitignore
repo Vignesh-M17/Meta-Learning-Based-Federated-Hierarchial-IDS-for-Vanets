@@ -17,3 +17,8 @@ __pycache__/
 
 # Diagram source files (kept local only)
 *.drawio
+
+# Earlier pipeline versions (kept local only)
+Krun.py
+Krun_stage1.py
+hfids.py
