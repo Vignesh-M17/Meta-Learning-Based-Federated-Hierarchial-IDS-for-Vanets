@@ -1,0 +1,1036 @@
+============================================================================
+HF-IDS — full run
+============================================================================
+  started 2026-10-11 12:02:52
+  device cuda   seed 42   out E:\Dataset\new
+  100 federated rounds, all three stages per round | cluster every 5 | cloud every 10
+  full log -> E:\Dataset\new\run_log.txt
+  environment         : local   output -> E:\Dataset\new
+  dataset root        : E:\Dataset\Dataset\VeReMi-Dataset\MixAll_0024
+============================================================================
+1  PARSING
+============================================================================
+  subset              : MixAll_0024
+  receiver logs       : 24,663   (1 log = 1 FL client)
+  vehicles            : 24,663  (7,399 attackers, 30.0%)
+  window              : 10 messages, stride 1 (overlapping)
+  features            : 20  (VeMisNet's 13 usable + position-speed residual, nearest other sender, implied acceleration, heading error + 3 identity-axis)
+  withheld attacks    : A11 DataReplay, A13 DoS, A18 DoSRandomSybil
+  grouping            : applied at parse time -- a window carries its family code from the moment it is built
+  workers             : 15
+
+  GROUPING ESTABLISHED BEFORE PROCESSING
+  all 24,663 records read; every vehicle placed on the paper's three-way taxonomy (section IV-C), and every ATTACK vehicle into one of 3 Stage-3 families
+
+    stage-1/2 class   vehicles   attack codes
+    benign               17264   A0 Legitimate
+    malfunction           3506   A1, A2, A3, A4, A5, A6, A7, A8, A12
+    attack                3893   A9, A10, A11*, A13*, A14, A15, A16, A17, A18*, A19
+
+    stage-3 family    vehicles   attack codes
+    Freeze/Replay         1168   A9, A10, A11*
+    DoS                   1168   A13*, A14, A15
+    Sybil                 1557   A16, A17, A18*, A19
+    * withheld: these senders go to their own split and are not trained on; one per Stage-3 family, so every few-shot class reaches Stage 3
+
+   2,000/24,663 logs |     503,181 windows | 63.7s
+   4,000/24,663 logs |   1,596,134 windows | 84.5s
+   6,000/24,663 logs |   2,903,138 windows | 108.7s
+   8,000/24,663 logs |   3,982,545 windows | 128.3s
+  10,000/24,663 logs |   4,651,489 windows | 142.4s
+  12,000/24,663 logs |   5,967,776 windows | 164.7s
+  14,000/24,663 logs |   6,795,855 windows | 181.3s
+  16,000/24,663 logs |   8,031,995 windows | 204.1s
+  18,000/24,663 logs |   9,483,284 windows | 230.6s
+  20,000/24,663 logs |  10,896,993 windows | 256.7s
+  22,000/24,663 logs |  12,092,389 windows | 278.9s
+  24,000/24,663 logs |  12,575,524 windows | 291.4s
+  24,663/24,663 logs |  12,676,316 windows | 294.7s
+
+  IDENTITY AXIS — senderPseudo check
+    messages carrying the field : 18,151,777 of 18,151,777   (100.0%)
+    distinct pseudonyms         : 1,708,320 over 735,568 sender-slots
+    mean pseudonyms per sender  : 2.32
+    most used by any one sender : 100
+
+  messages kept       : 16,997,216   (1.36 GB)
+  messages dropped    : 1,154,561 (sender heard < 10 times)
+  windows             : 12,676,316   (index only, 101 MB)
+  materialised size   : 10.1 GB if stored as tensors -- stored as offsets instead
+  train               :    8,118,597
+  val                 :    1,130,518
+  test                :    2,291,170
+  heldout             :    1,136,031
+  parse time          : 5.0 min
+
+  windows per attack class  (raw labels, before grouping)
+    A0   Legitimate               7,070,103  benign
+    A1   ConstPos                   154,289
+    A2   ConstPosOffset             162,838
+    A3   RandomPos                  160,736
+    A4   RandomPosOffset            170,526
+    A5   ConstSpeed                 166,774
+    A6   ConstSpeedOffset           164,067
+    A7   RandomSpeed                157,740
+    A8   RandomSpeedOffset          162,565
+    A9   EventualStop               161,113
+    A10  Disruptive                 151,556
+    A11  DataReplay                 139,948  withheld
+    A12  DelayedMessages            150,019
+    A13  DoS                        603,435  withheld
+    A14  DoSRandom                  630,770
+    A15  DoSDisruptive              669,552
+    A16  GridSybil                  864,795
+    A17  DataReplaySybil            167,692
+    A18  DoSRandomSybil             392,648  withheld
+    A19  DoSDisruptiveSybil         375,150
+
+  windows per STAGE-1/2 CLASS  (trained windows only)
+    0  benign           7,070,103
+    1  malfunction      1,449,554
+    2  attack           3,020,628
+
+  windows per STAGE-3 FAMILY  (trained windows only)
+    1  Freeze/Replay      312,669 windows  = A9, A10   [A11 withheld]
+    2  DoS              1,300,322 windows  = A14, A15   [A13 withheld]
+    3  Sybil            1,407,637 windows  = A16, A17, A19   [A18 withheld]
+
+  scaler fitted on training messages only (8,118,597 training windows)
+  FL clients with >= 20 training windows: 22,425 of 23,812
+
+============================================================================
+2  RSU TIER — geographic 3 x 3 grid
+============================================================================
+  assignment          : receiver's own median type-2 GPS position
+  grid                : equal-vehicle-count cells, not equal area
+  map area measured   : x [69, 1387] m   y [25, 1285] m
+  east-west cuts at x : 265 m, 814 m
+  topology            : 9 RSUs, 3 clusters, 3 RSUs per cluster
+  clients placed      : 22,425, none dropped
+
+  RSU   cell (col,row)   cluster   clients
+    1        (1, 1)           1       2,492
+    2        (2, 1)           1       2,492
+    3        (3, 1)           1       2,492
+    4        (1, 2)           2       2,491
+    5        (2, 2)           2       2,491
+    6        (3, 2)           2       2,491
+    7        (1, 3)           3       2,492
+    8        (2, 3)           3       2,492
+    9        (3, 3)           3       2,492
+
+  cluster   RSUs              clients    head   substitute
+        1   [1, 2, 3]             7,476       2            1
+        2   [4, 5, 6]             7,473       5            4
+        3   [7, 8, 9]             7,476       8            7
+
+  cluster head selection: smallest total distance to the other two
+  RSUs in the cluster, measured between vehicle centroids.
+  This is a stated modelling assumption -- VeReMi contains no RSU
+  infrastructure, so RSU positions are defined, not measured.
+
+  cluster    RSU   total distance to the other two (m)
+        1       2              662  <- head
+        1       1              924  <- substitute
+        1       3            1,049
+        2       5              744  <- head
+        2       4            1,101  <- substitute
+        2       6            1,128
+        3       8              860  <- head
+        3       7            1,269  <- substitute
+        3       9            1,306
+
+  balance             : smallest RSU 11.1%, largest 11.1%
+  evaluation subsets: val 30,000  test 300,000  withheld 300,000
+
+============================================================================
+3  FEDERATED TRAINING — all three stages in every round
+============================================================================
+  clients 22,425 | 200 per round | 100 rounds | 2 local epochs
+  FedProx mu=0.01, client side, separate penalty per model
+  aggregation: RSU every round, cluster every 5, cloud every 10
+  Stage 1 (transformer, benign vs abnormal)   :   155,906 params
+  Stage 2 (BiLSTM, malfunction vs attack)     :   152,098 params
+  Stage 3 (BiLSTM, prototypical, 3 families)  :   149,824 params
+  per client per round                        :   457,828 params = 1.75 MB
+  loss probe: 30,000 train / 30,000 validation windows, both scored on the fleet model each round
+
+===== ROUND 1 / 100 =====
+  clients   50/200 | S1 CE 0.5118 | S2 CE 0.6147 | S3 proto 0.4847 cmp 0.0217 con 4.0573
+  clients  100/200 | S1 CE 0.5360 | S2 CE 0.6163 | S3 proto 0.4949 cmp 0.0209 con 3.5073
+  clients  150/200 | S1 CE 0.5332 | S2 CE 0.6149 | S3 proto 0.4927 cmp 0.0204 con 3.6722
+  clients  200/200 | S1 CE 0.5323 | S2 CE 0.6143 | S3 proto 0.4805 cmp 0.0208 con 3.6621
+  Round 1 | rsu     | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  211 masked 0 | S1 0.5323 acc 0.8802 | S2 0.6143 acc 0.6412 F1 0.7814 | S3 0.4805 acc 0.7211 mF1 0.6522 | E2E 0.4817 | 81.2s
+
+===== ROUND 2 / 100 =====
+  clients   50/200 | S1 CE 0.2727 | S2 CE 0.5188 | S3 proto 0.3272 cmp 0.0284 con 4.0027
+  clients  100/200 | S1 CE 0.2670 | S2 CE 0.5168 | S3 proto 0.2992 cmp 0.0272 con 4.0660
+  clients  150/200 | S1 CE 0.2697 | S2 CE 0.5323 | S3 proto 0.3128 cmp 0.0263 con 4.0473
+  clients  200/200 | S1 CE 0.2725 | S2 CE 0.5237 | S3 proto 0.3298 cmp 0.0268 con 4.1675
+  Round 2 | rsu     | RSUs 9 | clients 200/200 (S2 130, 70 one-class) | bank 3/3 local-protos  220 masked 0 | S1 0.2725 acc 0.9379 | S2 0.5237 acc 0.6621 F1 0.7897 | S3 0.3298 acc 0.6144 mF1 0.4892 | E2E 0.4491 | 74.6s
+
+===== ROUND 3 / 100 =====
+  clients   50/200 | S1 CE 0.1473 | S2 CE 0.4568 | S3 proto 0.1843 cmp 0.0346 con 3.1904
+  clients  100/200 | S1 CE 0.1737 | S2 CE 0.4574 | S3 proto 0.1892 cmp 0.0308 con 3.4810
+  clients  150/200 | S1 CE 0.1661 | S2 CE 0.4567 | S3 proto 0.1881 cmp 0.0307 con 3.1627
+  clients  200/200 | S1 CE 0.1713 | S2 CE 0.4457 | S3 proto 0.1756 cmp 0.0315 con 3.4788
+  Round 3 | rsu     | RSUs 9 | clients 200/200 (S2 142, 58 one-class) | bank 3/3 local-protos  233 masked 0 | S1 0.1713 acc 0.9506 | S2 0.4457 acc 0.8357 F1 0.8796 | S3 0.1756 acc 0.5374 mF1 0.3160 | E2E 0.3518 | 76.8s
+
+===== ROUND 4 / 100 =====
+  clients   50/200 | S1 CE 0.1405 | S2 CE 0.3709 | S3 proto 0.1876 cmp 0.0330 con 3.0046
+  clients  100/200 | S1 CE 0.1261 | S2 CE 0.3576 | S3 proto 0.1505 cmp 0.0316 con 3.4315
+  clients  150/200 | S1 CE 0.1300 | S2 CE 0.3659 | S3 proto 0.1303 cmp 0.0305 con 3.3775
+  clients  200/200 | S1 CE 0.1295 | S2 CE 0.3557 | S3 proto 0.1197 cmp 0.0316 con 3.6775
+  Round 4 | rsu     | RSUs 9 | clients 200/200 (S2 122, 78 one-class) | bank 3/3 local-protos  200 masked 0 | S1 0.1295 acc 0.9540 | S2 0.3557 acc 0.8633 F1 0.8958 | S3 0.1197 acc 0.5344 mF1 0.2993 | E2E 0.3571 | 75.5s
+
+===== ROUND 5 / 100 =====
+  clients   50/200 | S1 CE 0.0931 | S2 CE 0.2949 | S3 proto 0.1502 cmp 0.0339 con 4.4992
+  clients  100/200 | S1 CE 0.1109 | S2 CE 0.3360 | S3 proto 0.1966 cmp 0.0363 con 3.9741
+  clients  150/200 | S1 CE 0.1022 | S2 CE 0.3275 | S3 proto 0.1933 cmp 0.0357 con 4.0120
+  clients  200/200 | S1 CE 0.1105 | S2 CE 0.3177 | S3 proto 0.1635 cmp 0.0336 con 3.9486
+  Round 5 | cluster | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  198 masked 0 | S1 0.1105 acc 0.9519 | S2 0.3177 acc 0.8874 F1 0.9119 | S3 0.1635 acc 0.5331 mF1 0.2906 | E2E 0.3598 | 73.8s
+
+===== ROUND 6 / 100 =====
+  clients   50/200 | S1 CE 0.1019 | S2 CE 0.2376 | S3 proto 0.1252 cmp 0.0372 con 4.0711
+  clients  100/200 | S1 CE 0.1167 | S2 CE 0.2342 | S3 proto 0.1078 cmp 0.0314 con 3.4242
+  clients  150/200 | S1 CE 0.1050 | S2 CE 0.2408 | S3 proto 0.1520 cmp 0.0367 con 3.7304
+  clients  200/200 | S1 CE 0.1057 | S2 CE 0.2401 | S3 proto 0.1648 cmp 0.0375 con 3.7195
+  Round 6 | rsu     | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  231 masked 0 | S1 0.1057 acc 0.9565 | S2 0.2401 acc 0.8897 F1 0.9139 | S3 0.1648 acc 0.5299 mF1 0.2753 | E2E 0.3623 | 40.1s
+
+===== ROUND 7 / 100 =====
+  clients   50/200 | S1 CE 0.0766 | S2 CE 0.2024 | S3 proto 0.2722 cmp 0.0398 con 4.1662
+  clients  100/200 | S1 CE 0.0828 | S2 CE 0.2107 | S3 proto 0.2545 cmp 0.0424 con 3.9737
+  clients  150/200 | S1 CE 0.0954 | S2 CE 0.2330 | S3 proto 0.2211 cmp 0.0388 con 4.0327
+  clients  200/200 | S1 CE 0.0964 | S2 CE 0.2294 | S3 proto 0.2198 cmp 0.0387 con 3.9651
+  Round 7 | rsu     | RSUs 9 | clients 200/200 (S2 128, 72 one-class) | bank 3/3 local-protos  229 masked 0 | S1 0.0964 acc 0.9598 | S2 0.2294 acc 0.8949 F1 0.9176 | S3 0.2198 acc 0.5345 mF1 0.2945 | E2E 0.3746 | 24.8s
+
+===== ROUND 8 / 100 =====
+  clients   50/200 | S1 CE 0.1014 | S2 CE 0.1997 | S3 proto 0.1080 cmp 0.0322 con 3.8426
+  clients  100/200 | S1 CE 0.1074 | S2 CE 0.2149 | S3 proto 0.1515 cmp 0.0339 con 3.7865
+  clients  150/200 | S1 CE 0.0912 | S2 CE 0.2306 | S3 proto 0.1686 cmp 0.0345 con 3.7847
+  clients  200/200 | S1 CE 0.0909 | S2 CE 0.2215 | S3 proto 0.2206 cmp 0.0355 con 3.9870
+  Round 8 | rsu     | RSUs 9 | clients 200/200 (S2 125, 75 one-class) | bank 3/3 local-protos  226 masked 0 | S1 0.0909 acc 0.9612 | S2 0.2215 acc 0.8994 F1 0.9210 | S3 0.2206 acc 0.5318 mF1 0.2830 | E2E 0.3776 | 25.2s
+
+===== ROUND 9 / 100 =====
+  clients   50/200 | S1 CE 0.0817 | S2 CE 0.2803 | S3 proto 0.0823 cmp 0.0350 con 3.1677
+  clients  100/200 | S1 CE 0.0994 | S2 CE 0.2649 | S3 proto 0.0955 cmp 0.0355 con 3.0754
+  clients  150/200 | S1 CE 0.0994 | S2 CE 0.2175 | S3 proto 0.1302 cmp 0.0361 con 3.4897
+  clients  200/200 | S1 CE 0.1003 | S2 CE 0.2099 | S3 proto 0.1239 cmp 0.0348 con 3.4576
+  Round 9 | rsu     | RSUs 9 | clients 200/200 (S2 128, 72 one-class) | bank 3/3 local-protos  212 masked 0 | S1 0.1003 acc 0.9599 | S2 0.2099 acc 0.9051 F1 0.9251 | S3 0.1239 acc 0.5281 mF1 0.2673 | E2E 0.3719 | 24.9s
+
+===== ROUND 10 / 100 =====
+  clients   50/200 | S1 CE 0.1153 | S2 CE 0.2139 | S3 proto 0.3333 cmp 0.0426 con 4.4417
+  clients  100/200 | S1 CE 0.0960 | S2 CE 0.1942 | S3 proto 0.3657 cmp 0.0379 con 4.0516
+  clients  150/200 | S1 CE 0.0972 | S2 CE 0.1763 | S3 proto 0.3686 cmp 0.0375 con 3.9250
+  clients  200/200 | S1 CE 0.0889 | S2 CE 0.1671 | S3 proto 0.3636 cmp 0.0367 con 3.9161
+  Round 10 | cloud   | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  241 masked 0 | S1 0.0889 acc 0.9591 | S2 0.1671 acc 0.9087 F1 0.9284 | S3 0.3636 acc 0.7852 mF1 0.7444 | E2E 0.5894 | 27.0s
+
+===== ROUND 11 / 100 =====
+  clients   50/200 | S1 CE 0.1029 | S2 CE 0.2420 | S3 proto 0.3323 cmp 0.0532 con 3.5101
+  clients  100/200 | S1 CE 0.0938 | S2 CE 0.1857 | S3 proto 0.3326 cmp 0.0519 con 3.8556
+  clients  150/200 | S1 CE 0.0921 | S2 CE 0.1907 | S3 proto 0.3398 cmp 0.0534 con 4.0282
+  clients  200/200 | S1 CE 0.0942 | S2 CE 0.1899 | S3 proto 0.3152 cmp 0.0508 con 4.0449
+  Round 11 | rsu     | RSUs 9 | clients 200/200 (S2 144, 56 one-class) | bank 3/3 local-protos  252 masked 0 | S1 0.0942 acc 0.9595 | S2 0.1899 acc 0.9174 F1 0.9348 | S3 0.3152 acc 0.7939 mF1 0.7532 | E2E 0.5882 | 27.2s
+
+===== ROUND 12 / 100 =====
+  clients   50/200 | S1 CE 0.0869 | S2 CE 0.2378 | S3 proto 0.2105 cmp 0.0537 con 2.7407
+  clients  100/200 | S1 CE 0.0906 | S2 CE 0.2025 | S3 proto 0.2043 cmp 0.0506 con 3.2537
+  clients  150/200 | S1 CE 0.0970 | S2 CE 0.2011 | S3 proto 0.1790 cmp 0.0493 con 3.5179
+  clients  200/200 | S1 CE 0.0990 | S2 CE 0.1896 | S3 proto 0.1676 cmp 0.0471 con 3.5245
+  Round 12 | rsu     | RSUs 9 | clients 200/200 (S2 128, 72 one-class) | bank 3/3 local-protos  209 masked 0 | S1 0.0990 acc 0.9610 | S2 0.1896 acc 0.9322 F1 0.9456 | S3 0.1676 acc 0.5055 mF1 0.3779 | E2E 0.4426 | 24.7s
+
+===== ROUND 13 / 100 =====
+  clients   50/200 | S1 CE 0.0927 | S2 CE 0.1085 | S3 proto 0.1987 cmp 0.0590 con 4.1965
+  clients  100/200 | S1 CE 0.0892 | S2 CE 0.1034 | S3 proto 0.1889 cmp 0.0592 con 4.2771
+  clients  150/200 | S1 CE 0.0991 | S2 CE 0.1224 | S3 proto 0.1838 cmp 0.0592 con 4.1503
+  clients  200/200 | S1 CE 0.0878 | S2 CE 0.1138 | S3 proto 0.1531 cmp 0.0532 con 4.1380
+  Round 13 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  231 masked 0 | S1 0.0878 acc 0.9618 | S2 0.1138 acc 0.9059 F1 0.9267 | S3 0.1531 acc 0.4862 mF1 0.3749 | E2E 0.4425 | 28.2s
+
+===== ROUND 14 / 100 =====
+  clients   50/200 | S1 CE 0.1148 | S2 CE 0.1399 | S3 proto 0.1884 cmp 0.0531 con 2.9203
+  clients  100/200 | S1 CE 0.0928 | S2 CE 0.1742 | S3 proto 0.1479 cmp 0.0471 con 3.6756
+  clients  150/200 | S1 CE 0.0879 | S2 CE 0.1525 | S3 proto 0.1357 cmp 0.0535 con 3.9447
+  clients  200/200 | S1 CE 0.0862 | S2 CE 0.1534 | S3 proto 0.1352 cmp 0.0581 con 4.0398
+  Round 14 | rsu     | RSUs 9 | clients 200/200 (S2 128, 72 one-class) | bank 3/3 local-protos  213 masked 0 | S1 0.0862 acc 0.9631 | S2 0.1534 acc 0.9317 F1 0.9454 | S3 0.1352 acc 0.4609 mF1 0.3622 | E2E 0.4377 | 25.7s
+
+===== ROUND 15 / 100 =====
+  clients   50/200 | S1 CE 0.0940 | S2 CE 0.1817 | S3 proto 0.3146 cmp 0.0690 con 4.2003
+  clients  100/200 | S1 CE 0.1118 | S2 CE 0.1600 | S3 proto 0.2313 cmp 0.0637 con 3.8883
+  clients  150/200 | S1 CE 0.0988 | S2 CE 0.1432 | S3 proto 0.2488 cmp 0.0639 con 3.9613
+  clients  200/200 | S1 CE 0.0921 | S2 CE 0.1736 | S3 proto 0.2274 cmp 0.0647 con 3.9873
+  Round 15 | cluster | RSUs 9 | clients 200/200 (S2 141, 59 one-class) | bank 3/3 local-protos  228 masked 0 | S1 0.0921 acc 0.9618 | S2 0.1736 acc 0.9357 F1 0.9485 | S3 0.2274 acc 0.1776 mF1 0.1401 | E2E 0.2794 | 25.4s
+
+===== ROUND 16 / 100 =====
+  clients   50/200 | S1 CE 0.0778 | S2 CE 0.1279 | S3 proto 0.1248 cmp 0.0666 con 4.3591
+  clients  100/200 | S1 CE 0.0761 | S2 CE 0.1291 | S3 proto 0.1468 cmp 0.0683 con 3.9568
+  clients  150/200 | S1 CE 0.0866 | S2 CE 0.1404 | S3 proto 0.1503 cmp 0.0695 con 3.9227
+  clients  200/200 | S1 CE 0.0884 | S2 CE 0.1343 | S3 proto 0.1694 cmp 0.0712 con 3.7924
+  Round 16 | rsu     | RSUs 9 | clients 200/200 (S2 126, 74 one-class) | bank 3/3 local-protos  206 masked 0 | S1 0.0884 acc 0.9628 | S2 0.1343 acc 0.9345 F1 0.9477 | S3 0.1694 acc 0.1414 mF1 0.0969 | E2E 0.2504 | 24.5s
+
+===== ROUND 17 / 100 =====
+  clients   50/200 | S1 CE 0.1165 | S2 CE 0.1754 | S3 proto 0.1332 cmp 0.0982 con 3.6128
+  clients  100/200 | S1 CE 0.0905 | S2 CE 0.1489 | S3 proto 0.0943 cmp 0.0733 con 3.3697
+  clients  150/200 | S1 CE 0.0817 | S2 CE 0.1495 | S3 proto 0.1537 cmp 0.0720 con 3.4933
+  clients  200/200 | S1 CE 0.0955 | S2 CE 0.1797 | S3 proto 0.1579 cmp 0.0735 con 3.4707
+  Round 17 | rsu     | RSUs 9 | clients 200/200 (S2 116, 84 one-class) | bank 3/3 local-protos  197 masked 0 | S1 0.0955 acc 0.9638 | S2 0.1797 acc 0.9411 F1 0.9525 | S3 0.1579 acc 0.1288 mF1 0.0805 | E2E 0.2416 | 23.0s
+
+===== ROUND 18 / 100 =====
+  clients   50/200 | S1 CE 0.0541 | S2 CE 0.1366 | S3 proto 0.1349 cmp 0.0576 con 3.0715
+  clients  100/200 | S1 CE 0.0670 | S2 CE 0.1644 | S3 proto 0.1763 cmp 0.0705 con 3.3773
+  clients  150/200 | S1 CE 0.0897 | S2 CE 0.1783 | S3 proto 0.1948 cmp 0.0722 con 3.6016
+  clients  200/200 | S1 CE 0.0981 | S2 CE 0.1803 | S3 proto 0.1860 cmp 0.0779 con 3.4735
+  Round 18 | rsu     | RSUs 9 | clients 200/200 (S2 122, 78 one-class) | bank 3/3 local-protos  192 masked 0 | S1 0.0981 acc 0.9653 | S2 0.1803 acc 0.9438 F1 0.9544 | S3 0.1860 acc 0.1277 mF1 0.0791 | E2E 0.2421 | 22.4s
+
+===== ROUND 19 / 100 =====
+  clients   50/200 | S1 CE 0.1443 | S2 CE 0.1941 | S3 proto 0.3751 cmp 0.0716 con 3.7579
+  clients  100/200 | S1 CE 0.1025 | S2 CE 0.1653 | S3 proto 0.2475 cmp 0.0588 con 3.8898
+  clients  150/200 | S1 CE 0.1060 | S2 CE 0.1584 | S3 proto 0.2453 cmp 0.0647 con 3.8240
+  clients  200/200 | S1 CE 0.1052 | S2 CE 0.1831 | S3 proto 0.2177 cmp 0.0667 con 3.8241
+  Round 19 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  243 masked 0 | S1 0.1052 acc 0.9653 | S2 0.1831 acc 0.9436 F1 0.9545 | S3 0.2177 acc 0.1260 mF1 0.0768 | E2E 0.2427 | 26.2s
+
+===== ROUND 20 / 100 =====
+  clients   50/200 | S1 CE 0.0818 | S2 CE 0.1447 | S3 proto 0.3354 cmp 0.0625 con 4.4309
+  clients  100/200 | S1 CE 0.0766 | S2 CE 0.1147 | S3 proto 0.3769 cmp 0.0676 con 4.0739
+  clients  150/200 | S1 CE 0.0753 | S2 CE 0.1322 | S3 proto 0.4122 cmp 0.0658 con 4.0588
+  clients  200/200 | S1 CE 0.0709 | S2 CE 0.1253 | S3 proto 0.4163 cmp 0.0639 con 4.0376
+  Round 20 | cloud   | RSUs 9 | clients 200/200 (S2 126, 74 one-class) | bank 3/3 local-protos  221 masked 0 | S1 0.0709 acc 0.9656 | S2 0.1253 acc 0.9457 F1 0.9562 | S3 0.4163 acc 0.7915 mF1 0.7509 | E2E 0.6382 | 25.8s
+
+===== ROUND 21 / 100 =====
+  clients   50/200 | S1 CE 0.0677 | S2 CE 0.3619 | S3 proto 0.3457 cmp 0.0681 con 3.3937
+  clients  100/200 | S1 CE 0.0817 | S2 CE 0.2283 | S3 proto 0.3759 cmp 0.0751 con 3.5698
+  clients  150/200 | S1 CE 0.0759 | S2 CE 0.1865 | S3 proto 0.3593 cmp 0.0806 con 3.7401
+  clients  200/200 | S1 CE 0.0855 | S2 CE 0.1708 | S3 proto 0.3496 cmp 0.0781 con 3.8912
+  Round 21 | rsu     | RSUs 9 | clients 200/200 (S2 122, 78 one-class) | bank 3/3 local-protos  223 masked 0 | S1 0.0855 acc 0.9663 | S2 0.1708 acc 0.9484 F1 0.9582 | S3 0.3496 acc 0.7923 mF1 0.7521 | E2E 0.6158 | 25.2s
+
+===== ROUND 22 / 100 =====
+  clients   50/200 | S1 CE 0.0978 | S2 CE 0.1418 | S3 proto 0.2482 cmp 0.0634 con 2.9733
+  clients  100/200 | S1 CE 0.1104 | S2 CE 0.1796 | S3 proto 0.2552 cmp 0.0725 con 2.9416
+  clients  150/200 | S1 CE 0.0911 | S2 CE 0.1474 | S3 proto 0.2737 cmp 0.0648 con 2.8989
+  clients  200/200 | S1 CE 0.0897 | S2 CE 0.1529 | S3 proto 0.2696 cmp 0.0753 con 3.4356
+  Round 22 | rsu     | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  234 masked 0 | S1 0.0897 acc 0.9672 | S2 0.1529 acc 0.9475 F1 0.9576 | S3 0.2696 acc 0.6345 mF1 0.5729 | E2E 0.5804 | 24.7s
+
+===== ROUND 23 / 100 =====
+  clients   50/200 | S1 CE 0.0597 | S2 CE 0.0964 | S3 proto 0.2882 cmp 0.0993 con 3.2650
+  clients  100/200 | S1 CE 0.0621 | S2 CE 0.0925 | S3 proto 0.2842 cmp 0.0878 con 3.5328
+  clients  150/200 | S1 CE 0.0706 | S2 CE 0.1020 | S3 proto 0.2721 cmp 0.0854 con 3.7138
+  clients  200/200 | S1 CE 0.0687 | S2 CE 0.1122 | S3 proto 0.2628 cmp 0.0902 con 3.8997
+  Round 23 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  235 masked 0 | S1 0.0687 acc 0.9681 | S2 0.1122 acc 0.9484 F1 0.9583 | S3 0.2628 acc 0.4568 mF1 0.3611 | E2E 0.4474 | 25.7s
+
+===== ROUND 24 / 100 =====
+  clients   50/200 | S1 CE 0.0995 | S2 CE 0.2790 | S3 proto 0.1945 cmp 0.0907 con 2.6806
+  clients  100/200 | S1 CE 0.1136 | S2 CE 0.1815 | S3 proto 0.2374 cmp 0.0951 con 3.4866
+  clients  150/200 | S1 CE 0.1075 | S2 CE 0.1900 | S3 proto 0.2345 cmp 0.0842 con 3.9235
+  clients  200/200 | S1 CE 0.1063 | S2 CE 0.1636 | S3 proto 0.2316 cmp 0.0874 con 4.1110
+  Round 24 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.1063 acc 0.9686 | S2 0.1636 acc 0.9473 F1 0.9571 | S3 0.2316 acc 0.1307 mF1 0.0830 | E2E 0.2484 | 25.8s
+
+===== ROUND 25 / 100 =====
+  clients   50/200 | S1 CE 0.0574 | S2 CE 0.0723 | S3 proto 0.3484 cmp 0.1054 con 4.4656
+  clients  100/200 | S1 CE 0.0604 | S2 CE 0.0865 | S3 proto 0.3337 cmp 0.1078 con 4.1100
+  clients  150/200 | S1 CE 0.0691 | S2 CE 0.1289 | S3 proto 0.3038 cmp 0.1250 con 4.2762
+  clients  200/200 | S1 CE 0.0679 | S2 CE 0.1113 | S3 proto 0.2999 cmp 0.1226 con 4.1019
+  Round 25 | cluster | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  213 masked 0 | S1 0.0679 acc 0.9682 | S2 0.1113 acc 0.9499 F1 0.9594 | S3 0.2999 acc 0.1233 mF1 0.0732 | E2E 0.2348 | 24.5s
+
+===== ROUND 26 / 100 =====
+  clients   50/200 | S1 CE 0.0601 | S2 CE 0.1212 | S3 proto 0.2262 cmp 0.1164 con 3.7734
+  clients  100/200 | S1 CE 0.0642 | S2 CE 0.1273 | S3 proto 0.2192 cmp 0.1142 con 3.5818
+  clients  150/200 | S1 CE 0.0843 | S2 CE 0.1427 | S3 proto 0.2418 cmp 0.1141 con 3.5400
+  clients  200/200 | S1 CE 0.0787 | S2 CE 0.1440 | S3 proto 0.2640 cmp 0.1118 con 3.8062
+  Round 26 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  215 masked 0 | S1 0.0787 acc 0.9680 | S2 0.1440 acc 0.9498 F1 0.9595 | S3 0.2640 acc 0.1233 mF1 0.0732 | E2E 0.2322 | 26.1s
+
+===== ROUND 27 / 100 =====
+  clients   50/200 | S1 CE 0.0990 | S2 CE 0.1547 | S3 proto 0.2229 cmp 0.1101 con 4.3057
+  clients  100/200 | S1 CE 0.0853 | S2 CE 0.1482 | S3 proto 0.2724 cmp 0.1161 con 4.1209
+  clients  150/200 | S1 CE 0.0800 | S2 CE 0.1315 | S3 proto 0.2455 cmp 0.1106 con 4.1253
+  clients  200/200 | S1 CE 0.0751 | S2 CE 0.1427 | S3 proto 0.2608 cmp 0.1155 con 4.2100
+  Round 27 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.0751 acc 0.9690 | S2 0.1427 acc 0.9514 F1 0.9607 | S3 0.2608 acc 0.1233 mF1 0.0732 | E2E 0.2335 | 26.3s
+
+===== ROUND 28 / 100 =====
+  clients   50/200 | S1 CE 0.0942 | S2 CE 0.1949 | S3 proto 0.1695 cmp 0.0821 con 3.8306
+  clients  100/200 | S1 CE 0.0696 | S2 CE 0.1736 | S3 proto 0.1808 cmp 0.0895 con 3.7482
+  clients  150/200 | S1 CE 0.0660 | S2 CE 0.1447 | S3 proto 0.1902 cmp 0.0988 con 3.9186
+  clients  200/200 | S1 CE 0.0737 | S2 CE 0.1481 | S3 proto 0.1873 cmp 0.1080 con 3.7449
+  Round 28 | rsu     | RSUs 9 | clients 200/200 (S2 141, 59 one-class) | bank 3/3 local-protos  220 masked 0 | S1 0.0737 acc 0.9683 | S2 0.1481 acc 0.9519 F1 0.9612 | S3 0.1873 acc 0.1233 mF1 0.0732 | E2E 0.2336 | 25.6s
+
+===== ROUND 29 / 100 =====
+  clients   50/200 | S1 CE 0.0595 | S2 CE 0.1272 | S3 proto 0.2533 cmp 0.1569 con 4.2742
+  clients  100/200 | S1 CE 0.0763 | S2 CE 0.1429 | S3 proto 0.2361 cmp 0.1360 con 4.0794
+  clients  150/200 | S1 CE 0.0938 | S2 CE 0.1580 | S3 proto 0.2234 cmp 0.1351 con 3.7940
+  clients  200/200 | S1 CE 0.0924 | S2 CE 0.1554 | S3 proto 0.2080 cmp 0.1291 con 3.6712
+  Round 29 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  217 masked 0 | S1 0.0924 acc 0.9688 | S2 0.1554 acc 0.9518 F1 0.9610 | S3 0.2080 acc 0.1233 mF1 0.0732 | E2E 0.2357 | 25.3s
+
+===== ROUND 30 / 100 =====
+  clients   50/200 | S1 CE 0.1148 | S2 CE 0.1085 | S3 proto 0.4354 cmp 0.0877 con 3.5967
+  clients  100/200 | S1 CE 0.1097 | S2 CE 0.1305 | S3 proto 0.3452 cmp 0.0853 con 3.6705
+  clients  150/200 | S1 CE 0.0993 | S2 CE 0.1090 | S3 proto 0.3573 cmp 0.0838 con 3.3272
+  clients  200/200 | S1 CE 0.1122 | S2 CE 0.1153 | S3 proto 0.3290 cmp 0.0827 con 3.5185
+  Round 30 | cloud   | RSUs 9 | clients 200/200 (S2 123, 77 one-class) | bank 3/3 local-protos  201 masked 0 | S1 0.1122 acc 0.9690 | S2 0.1153 acc 0.9504 F1 0.9598 | S3 0.3290 acc 0.8024 mF1 0.7684 | E2E 0.6646 | 24.0s
+
+===== ROUND 31 / 100 =====
+  clients   50/200 | S1 CE 0.1268 | S2 CE 0.1507 | S3 proto 0.2865 cmp 0.0919 con 4.0811
+  clients  100/200 | S1 CE 0.1183 | S2 CE 0.1317 | S3 proto 0.3016 cmp 0.1074 con 3.4943
+  clients  150/200 | S1 CE 0.1161 | S2 CE 0.1490 | S3 proto 0.2798 cmp 0.1011 con 3.7306
+  clients  200/200 | S1 CE 0.1117 | S2 CE 0.1334 | S3 proto 0.2749 cmp 0.0959 con 3.5504
+  Round 31 | rsu     | RSUs 9 | clients 200/200 (S2 134, 66 one-class) | bank 3/3 local-protos  222 masked 0 | S1 0.1117 acc 0.9690 | S2 0.1334 acc 0.9497 F1 0.9592 | S3 0.2749 acc 0.8017 mF1 0.7669 | E2E 0.6513 | 24.8s
+
+===== ROUND 32 / 100 =====
+  clients   50/200 | S1 CE 0.0553 | S2 CE 0.0412 | S3 proto 0.2849 cmp 0.0997 con 4.2514
+  clients  100/200 | S1 CE 0.0547 | S2 CE 0.1128 | S3 proto 0.2878 cmp 0.1142 con 4.3104
+  clients  150/200 | S1 CE 0.0657 | S2 CE 0.1083 | S3 proto 0.2604 cmp 0.1173 con 4.3891
+  clients  200/200 | S1 CE 0.0687 | S2 CE 0.1108 | S3 proto 0.2632 cmp 0.1188 con 4.2802
+  Round 32 | rsu     | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  254 masked 0 | S1 0.0687 acc 0.9697 | S2 0.1108 acc 0.9528 F1 0.9618 | S3 0.2632 acc 0.5390 mF1 0.4381 | E2E 0.5033 | 28.2s
+
+===== ROUND 33 / 100 =====
+  clients   50/200 | S1 CE 0.0775 | S2 CE 0.0850 | S3 proto 0.2727 cmp 0.1268 con 2.3639
+  clients  100/200 | S1 CE 0.0797 | S2 CE 0.1190 | S3 proto 0.2473 cmp 0.1311 con 3.3392
+  clients  150/200 | S1 CE 0.0757 | S2 CE 0.1309 | S3 proto 0.2124 cmp 0.1196 con 3.5547
+  clients  200/200 | S1 CE 0.0705 | S2 CE 0.1190 | S3 proto 0.2138 cmp 0.1178 con 3.5112
+  Round 33 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  223 masked 0 | S1 0.0705 acc 0.9698 | S2 0.1190 acc 0.9526 F1 0.9617 | S3 0.2138 acc 0.4573 mF1 0.3617 | E2E 0.4525 | 25.2s
+
+===== ROUND 34 / 100 =====
+  clients   50/200 | S1 CE 0.0902 | S2 CE 0.2364 | S3 proto 0.2027 cmp 0.1036 con 4.3067
+  clients  100/200 | S1 CE 0.0754 | S2 CE 0.1863 | S3 proto 0.1874 cmp 0.1173 con 4.1442
+  clients  150/200 | S1 CE 0.0931 | S2 CE 0.1513 | S3 proto 0.1991 cmp 0.1072 con 4.1476
+  clients  200/200 | S1 CE 0.0898 | S2 CE 0.1402 | S3 proto 0.1955 cmp 0.1098 con 3.9913
+  Round 34 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  237 masked 0 | S1 0.0898 acc 0.9709 | S2 0.1402 acc 0.9513 F1 0.9606 | S3 0.1955 acc 0.1515 mF1 0.1094 | E2E 0.2739 | 25.3s
+
+===== ROUND 35 / 100 =====
+  clients   50/200 | S1 CE 0.0889 | S2 CE 0.1570 | S3 proto 0.2470 cmp 0.1230 con 4.0646
+  clients  100/200 | S1 CE 0.0841 | S2 CE 0.1586 | S3 proto 0.1981 cmp 0.1135 con 3.6879
+  clients  150/200 | S1 CE 0.0776 | S2 CE 0.1355 | S3 proto 0.2565 cmp 0.1330 con 3.9115
+  clients  200/200 | S1 CE 0.0709 | S2 CE 0.1156 | S3 proto 0.2614 cmp 0.1285 con 3.9647
+  Round 35 | cluster | RSUs 9 | clients 200/200 (S2 142, 58 one-class) | bank 3/3 local-protos  217 masked 0 | S1 0.0709 acc 0.9695 | S2 0.1156 acc 0.9535 F1 0.9625 | S3 0.2614 acc 0.1234 mF1 0.0734 | E2E 0.2473 | 25.7s
+
+===== ROUND 36 / 100 =====
+  clients   50/200 | S1 CE 0.0638 | S2 CE 0.0772 | S3 proto 0.2415 cmp 0.0999 con 4.2879
+  clients  100/200 | S1 CE 0.0625 | S2 CE 0.0964 | S3 proto 0.2341 cmp 0.1071 con 4.0438
+  clients  150/200 | S1 CE 0.0721 | S2 CE 0.1015 | S3 proto 0.2298 cmp 0.1222 con 4.0777
+  clients  200/200 | S1 CE 0.0703 | S2 CE 0.1049 | S3 proto 0.2209 cmp 0.1133 con 3.7858
+  Round 36 | rsu     | RSUs 9 | clients 200/200 (S2 131, 69 one-class) | bank 3/3 local-protos  223 masked 0 | S1 0.0703 acc 0.9691 | S2 0.1049 acc 0.9541 F1 0.9630 | S3 0.2209 acc 0.1233 mF1 0.0732 | E2E 0.2470 | 26.2s
+
+===== ROUND 37 / 100 =====
+  clients   50/200 | S1 CE 0.0441 | S2 CE 0.1967 | S3 proto 0.2630 cmp 0.1327 con 3.6448
+  clients  100/200 | S1 CE 0.0711 | S2 CE 0.1690 | S3 proto 0.2697 cmp 0.1336 con 3.6933
+  clients  150/200 | S1 CE 0.0718 | S2 CE 0.1512 | S3 proto 0.2532 cmp 0.1390 con 3.6708
+  clients  200/200 | S1 CE 0.0710 | S2 CE 0.1512 | S3 proto 0.2157 cmp 0.1196 con 3.5510
+  Round 37 | rsu     | RSUs 9 | clients 200/200 (S2 125, 75 one-class) | bank 3/3 local-protos  203 masked 0 | S1 0.0710 acc 0.9678 | S2 0.1512 acc 0.9537 F1 0.9626 | S3 0.2157 acc 0.1233 mF1 0.0732 | E2E 0.2468 | 24.3s
+
+===== ROUND 38 / 100 =====
+  clients   50/200 | S1 CE 0.0818 | S2 CE 0.1284 | S3 proto 0.1982 cmp 0.1414 con 4.2534
+  clients  100/200 | S1 CE 0.1058 | S2 CE 0.1247 | S3 proto 0.2130 cmp 0.1375 con 4.1811
+  clients  150/200 | S1 CE 0.1121 | S2 CE 0.1291 | S3 proto 0.2013 cmp 0.1192 con 4.0550
+  clients  200/200 | S1 CE 0.1028 | S2 CE 0.1253 | S3 proto 0.1966 cmp 0.1196 con 3.8481
+  Round 38 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  210 masked 0 | S1 0.1028 acc 0.9693 | S2 0.1253 acc 0.9490 F1 0.9586 | S3 0.1966 acc 0.1233 mF1 0.0732 | E2E 0.2496 | 25.5s
+
+===== ROUND 39 / 100 =====
+  clients   50/200 | S1 CE 0.0828 | S2 CE 0.2829 | S3 proto 0.1997 cmp 0.1892 con 4.0214
+  clients  100/200 | S1 CE 0.0694 | S2 CE 0.1959 | S3 proto 0.1632 cmp 0.1707 con 3.5434
+  clients  150/200 | S1 CE 0.0713 | S2 CE 0.1494 | S3 proto 0.1546 cmp 0.1393 con 3.4989
+  clients  200/200 | S1 CE 0.0646 | S2 CE 0.1498 | S3 proto 0.1635 cmp 0.1359 con 3.7787
+  Round 39 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  209 masked 0 | S1 0.0646 acc 0.9707 | S2 0.1498 acc 0.9509 F1 0.9603 | S3 0.1635 acc 0.1233 mF1 0.0732 | E2E 0.2493 | 25.9s
+
+===== ROUND 40 / 100 =====
+  clients   50/200 | S1 CE 0.1166 | S2 CE 0.1701 | S3 proto 0.3196 cmp 0.0958 con 3.8161
+  clients  100/200 | S1 CE 0.0962 | S2 CE 0.1825 | S3 proto 0.3105 cmp 0.0932 con 3.9307
+  clients  150/200 | S1 CE 0.0904 | S2 CE 0.1547 | S3 proto 0.3442 cmp 0.0874 con 4.0738
+  clients  200/200 | S1 CE 0.0987 | S2 CE 0.1692 | S3 proto 0.3389 cmp 0.0909 con 3.9941
+  Round 40 | cloud   | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  229 masked 0 | S1 0.0987 acc 0.9705 | S2 0.1692 acc 0.9517 F1 0.9610 | S3 0.3389 acc 0.8138 mF1 0.7908 | E2E 0.6584 | 24.9s
+
+===== ROUND 41 / 100 =====
+  clients   50/200 | S1 CE 0.1051 | S2 CE 0.1235 | S3 proto 0.2740 cmp 0.0858 con 2.9621
+  clients  100/200 | S1 CE 0.1076 | S2 CE 0.1315 | S3 proto 0.3115 cmp 0.0954 con 3.3750
+  clients  150/200 | S1 CE 0.0925 | S2 CE 0.1112 | S3 proto 0.3128 cmp 0.0991 con 3.7904
+  clients  200/200 | S1 CE 0.0862 | S2 CE 0.1143 | S3 proto 0.2948 cmp 0.0990 con 3.9103
+  Round 41 | rsu     | RSUs 9 | clients 200/200 (S2 124, 76 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0862 acc 0.9692 | S2 0.1143 acc 0.9542 F1 0.9631 | S3 0.2948 acc 0.8149 mF1 0.7873 | E2E 0.6437 | 22.4s
+
+===== ROUND 42 / 100 =====
+  clients   50/200 | S1 CE 0.0775 | S2 CE 0.1880 | S3 proto 0.2559 cmp 0.1103 con 4.6112
+  clients  100/200 | S1 CE 0.0755 | S2 CE 0.1912 | S3 proto 0.2420 cmp 0.1241 con 4.4908
+  clients  150/200 | S1 CE 0.0755 | S2 CE 0.1825 | S3 proto 0.2365 cmp 0.1203 con 4.5539
+  clients  200/200 | S1 CE 0.0732 | S2 CE 0.1682 | S3 proto 0.2502 cmp 0.1198 con 4.3747
+  Round 42 | rsu     | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  219 masked 0 | S1 0.0732 acc 0.9702 | S2 0.1682 acc 0.9533 F1 0.9623 | S3 0.2502 acc 0.8247 mF1 0.8122 | E2E 0.6865 | 25.3s
+
+===== ROUND 43 / 100 =====
+  clients   50/200 | S1 CE 0.1045 | S2 CE 0.1341 | S3 proto 0.2666 cmp 0.1511 con 4.2452
+  clients  100/200 | S1 CE 0.0775 | S2 CE 0.0934 | S3 proto 0.2609 cmp 0.1169 con 3.6195
+  clients  150/200 | S1 CE 0.0876 | S2 CE 0.1150 | S3 proto 0.2613 cmp 0.1255 con 3.6285
+  clients  200/200 | S1 CE 0.0836 | S2 CE 0.0938 | S3 proto 0.2391 cmp 0.1244 con 4.0503
+  Round 43 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  232 masked 0 | S1 0.0836 acc 0.9708 | S2 0.0938 acc 0.9540 F1 0.9629 | S3 0.2391 acc 0.5357 mF1 0.4221 | E2E 0.4837 | 25.4s
+
+===== ROUND 44 / 100 =====
+  clients   50/200 | S1 CE 0.0829 | S2 CE 0.1537 | S3 proto 0.3151 cmp 0.1941 con 4.2103
+  clients  100/200 | S1 CE 0.0967 | S2 CE 0.1371 | S3 proto 0.2709 cmp 0.1586 con 4.1300
+  clients  150/200 | S1 CE 0.0953 | S2 CE 0.1173 | S3 proto 0.2283 cmp 0.1449 con 3.6461
+  clients  200/200 | S1 CE 0.0967 | S2 CE 0.1021 | S3 proto 0.2311 cmp 0.1457 con 3.7595
+  Round 44 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  212 masked 0 | S1 0.0967 acc 0.9709 | S2 0.1021 acc 0.9534 F1 0.9624 | S3 0.2311 acc 0.4873 mF1 0.3775 | E2E 0.4650 | 22.3s
+
+===== ROUND 45 / 100 =====
+  clients   50/200 | S1 CE 0.0907 | S2 CE 0.2133 | S3 proto 0.1828 cmp 0.1289 con 4.3546
+  clients  100/200 | S1 CE 0.0644 | S2 CE 0.1528 | S3 proto 0.2238 cmp 0.1147 con 4.0353
+  clients  150/200 | S1 CE 0.0557 | S2 CE 0.1568 | S3 proto 0.2252 cmp 0.1169 con 4.1942
+  clients  200/200 | S1 CE 0.0693 | S2 CE 0.1560 | S3 proto 0.2244 cmp 0.1171 con 4.2145
+  Round 45 | cluster | RSUs 9 | clients 200/200 (S2 134, 66 one-class) | bank 3/3 local-protos  222 masked 0 | S1 0.0693 acc 0.9709 | S2 0.1560 acc 0.9500 F1 0.9595 | S3 0.2244 acc 0.4075 mF1 0.3316 | E2E 0.4371 | 25.4s
+
+===== ROUND 46 / 100 =====
+  clients   50/200 | S1 CE 0.0701 | S2 CE 0.1165 | S3 proto 0.2873 cmp 0.1411 con 4.0019
+  clients  100/200 | S1 CE 0.0784 | S2 CE 0.1032 | S3 proto 0.2590 cmp 0.1152 con 4.0415
+  clients  150/200 | S1 CE 0.0693 | S2 CE 0.1145 | S3 proto 0.2330 cmp 0.1168 con 4.0217
+  clients  200/200 | S1 CE 0.0698 | S2 CE 0.1072 | S3 proto 0.2632 cmp 0.1193 con 3.9440
+  Round 46 | rsu     | RSUs 9 | clients 200/200 (S2 134, 66 one-class) | bank 3/3 local-protos  238 masked 0 | S1 0.0698 acc 0.9705 | S2 0.1072 acc 0.9534 F1 0.9624 | S3 0.2632 acc 0.4281 mF1 0.3448 | E2E 0.4463 | 25.5s
+
+===== ROUND 47 / 100 =====
+  clients   50/200 | S1 CE 0.0969 | S2 CE 0.1233 | S3 proto 0.1715 cmp 0.1200 con 4.1259
+  clients  100/200 | S1 CE 0.1015 | S2 CE 0.1771 | S3 proto 0.1815 cmp 0.1076 con 4.4759
+  clients  150/200 | S1 CE 0.1019 | S2 CE 0.1550 | S3 proto 0.1959 cmp 0.1137 con 4.1909
+  clients  200/200 | S1 CE 0.1033 | S2 CE 0.1414 | S3 proto 0.2028 cmp 0.1190 con 3.9303
+  Round 47 | rsu     | RSUs 9 | clients 200/200 (S2 130, 70 one-class) | bank 3/3 local-protos  214 masked 0 | S1 0.1033 acc 0.9707 | S2 0.1414 acc 0.9496 F1 0.9592 | S3 0.2028 acc 0.1391 mF1 0.0939 | E2E 0.2665 | 25.9s
+
+===== ROUND 48 / 100 =====
+  clients   50/200 | S1 CE 0.0733 | S2 CE 0.1711 | S3 proto 0.2573 cmp 0.1177 con 4.2192
+  clients  100/200 | S1 CE 0.0777 | S2 CE 0.2351 | S3 proto 0.2354 cmp 0.1215 con 4.0019
+  clients  150/200 | S1 CE 0.0753 | S2 CE 0.1917 | S3 proto 0.2158 cmp 0.1068 con 3.7814
+  clients  200/200 | S1 CE 0.0796 | S2 CE 0.2117 | S3 proto 0.2055 cmp 0.1032 con 3.7572
+  Round 48 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.0796 acc 0.9702 | S2 0.2117 acc 0.9523 F1 0.9614 | S3 0.2055 acc 0.1259 mF1 0.0766 | E2E 0.2539 | 26.9s
+
+===== ROUND 49 / 100 =====
+  clients   50/200 | S1 CE 0.0997 | S2 CE 0.1083 | S3 proto 0.1579 cmp 0.0881 con 3.2587
+  clients  100/200 | S1 CE 0.0779 | S2 CE 0.1030 | S3 proto 0.2145 cmp 0.1067 con 3.2994
+  clients  150/200 | S1 CE 0.0738 | S2 CE 0.1196 | S3 proto 0.2197 cmp 0.1057 con 3.5672
+  clients  200/200 | S1 CE 0.0932 | S2 CE 0.1241 | S3 proto 0.2220 cmp 0.1123 con 3.6056
+  Round 49 | rsu     | RSUs 9 | clients 200/200 (S2 124, 76 one-class) | bank 3/3 local-protos  232 masked 0 | S1 0.0932 acc 0.9699 | S2 0.1241 acc 0.9551 F1 0.9638 | S3 0.2220 acc 0.1233 mF1 0.0732 | E2E 0.2513 | 27.2s
+
+===== ROUND 50 / 100 =====
+  clients   50/200 | S1 CE 0.0638 | S2 CE 0.1142 | S3 proto 0.3746 cmp 0.1044 con 3.6305
+  clients  100/200 | S1 CE 0.0765 | S2 CE 0.0930 | S3 proto 0.3500 cmp 0.0809 con 4.0457
+  clients  150/200 | S1 CE 0.0763 | S2 CE 0.0994 | S3 proto 0.2913 cmp 0.0749 con 4.2698
+  clients  200/200 | S1 CE 0.0716 | S2 CE 0.1018 | S3 proto 0.2984 cmp 0.0749 con 4.1909
+  Round 50 | cloud   | RSUs 9 | clients 200/200 (S2 137, 63 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0716 acc 0.9704 | S2 0.1018 acc 0.9526 F1 0.9617 | S3 0.2984 acc 0.8179 mF1 0.7874 | E2E 0.6844 | 26.4s
+
+===== ROUND 51 / 100 =====
+  clients   50/200 | S1 CE 0.0678 | S2 CE 0.0652 | S3 proto 0.3357 cmp 0.1305 con 4.3902
+  clients  100/200 | S1 CE 0.0725 | S2 CE 0.1059 | S3 proto 0.2581 cmp 0.1142 con 4.1086
+  clients  150/200 | S1 CE 0.0633 | S2 CE 0.1332 | S3 proto 0.2592 cmp 0.1083 con 3.8900
+  clients  200/200 | S1 CE 0.0596 | S2 CE 0.1196 | S3 proto 0.2677 cmp 0.1120 con 4.0640
+  Round 51 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.0596 acc 0.9687 | S2 0.1196 acc 0.9552 F1 0.9640 | S3 0.2677 acc 0.8095 mF1 0.7687 | E2E 0.6750 | 24.8s
+
+===== ROUND 52 / 100 =====
+  clients   50/200 | S1 CE 0.0478 | S2 CE 0.1299 | S3 proto 0.3072 cmp 0.1252 con 4.2149
+  clients  100/200 | S1 CE 0.0485 | S2 CE 0.1251 | S3 proto 0.3180 cmp 0.1288 con 4.5255
+  clients  150/200 | S1 CE 0.0642 | S2 CE 0.1325 | S3 proto 0.3000 cmp 0.1177 con 4.5211
+  clients  200/200 | S1 CE 0.0722 | S2 CE 0.1424 | S3 proto 0.2764 cmp 0.1099 con 4.4401
+  Round 52 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  236 masked 0 | S1 0.0722 acc 0.9705 | S2 0.1424 acc 0.9551 F1 0.9639 | S3 0.2764 acc 0.6747 mF1 0.6392 | E2E 0.6473 | 25.1s
+
+===== ROUND 53 / 100 =====
+  clients   50/200 | S1 CE 0.0968 | S2 CE 0.0808 | S3 proto 0.2344 cmp 0.0970 con 4.7709
+  clients  100/200 | S1 CE 0.0911 | S2 CE 0.1426 | S3 proto 0.1959 cmp 0.0983 con 4.3709
+  clients  150/200 | S1 CE 0.0906 | S2 CE 0.1534 | S3 proto 0.1759 cmp 0.0941 con 4.2751
+  clients  200/200 | S1 CE 0.0948 | S2 CE 0.1594 | S3 proto 0.1857 cmp 0.1028 con 4.3339
+  Round 53 | rsu     | RSUs 9 | clients 200/200 (S2 131, 69 one-class) | bank 3/3 local-protos  232 masked 0 | S1 0.0948 acc 0.9707 | S2 0.1594 acc 0.9551 F1 0.9638 | S3 0.1857 acc 0.1285 mF1 0.0801 | E2E 0.2492 | 25.1s
+
+===== ROUND 54 / 100 =====
+  clients   50/200 | S1 CE 0.0646 | S2 CE 0.0358 | S3 proto 0.1682 cmp 0.0928 con 3.9785
+  clients  100/200 | S1 CE 0.0669 | S2 CE 0.0755 | S3 proto 0.1992 cmp 0.1034 con 3.9243
+  clients  150/200 | S1 CE 0.0612 | S2 CE 0.1030 | S3 proto 0.2383 cmp 0.1248 con 4.0324
+  clients  200/200 | S1 CE 0.0598 | S2 CE 0.1155 | S3 proto 0.2291 cmp 0.1234 con 4.0191
+  Round 54 | rsu     | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  232 masked 0 | S1 0.0598 acc 0.9707 | S2 0.1155 acc 0.9531 F1 0.9622 | S3 0.2291 acc 0.1233 mF1 0.0732 | E2E 0.2431 | 24.0s
+
+===== ROUND 55 / 100 =====
+  clients   50/200 | S1 CE 0.0781 | S2 CE 0.0968 | S3 proto 0.1678 cmp 0.1163 con 4.4926
+  clients  100/200 | S1 CE 0.0684 | S2 CE 0.1775 | S3 proto 0.1826 cmp 0.1353 con 4.4307
+  clients  150/200 | S1 CE 0.0592 | S2 CE 0.1334 | S3 proto 0.1700 cmp 0.1251 con 4.1410
+  clients  200/200 | S1 CE 0.0664 | S2 CE 0.1427 | S3 proto 0.1643 cmp 0.1281 con 4.1674
+  Round 55 | cluster | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  225 masked 0 | S1 0.0664 acc 0.9707 | S2 0.1427 acc 0.9555 F1 0.9641 | S3 0.1643 acc 0.1233 mF1 0.0732 | E2E 0.2452 | 24.0s
+
+===== ROUND 56 / 100 =====
+  clients   50/200 | S1 CE 0.0693 | S2 CE 0.0303 | S3 proto 0.2237 cmp 0.1270 con 4.1149
+  clients  100/200 | S1 CE 0.0780 | S2 CE 0.0483 | S3 proto 0.1850 cmp 0.1207 con 4.3481
+  clients  150/200 | S1 CE 0.0747 | S2 CE 0.0628 | S3 proto 0.2090 cmp 0.1202 con 4.2631
+  clients  200/200 | S1 CE 0.0701 | S2 CE 0.0634 | S3 proto 0.1997 cmp 0.1230 con 4.1256
+  Round 56 | rsu     | RSUs 9 | clients 200/200 (S2 129, 71 one-class) | bank 3/3 local-protos  231 masked 0 | S1 0.0701 acc 0.9700 | S2 0.0634 acc 0.9537 F1 0.9626 | S3 0.1997 acc 0.1233 mF1 0.0732 | E2E 0.2497 | 25.7s
+
+===== ROUND 57 / 100 =====
+  clients   50/200 | S1 CE 0.0900 | S2 CE 0.2507 | S3 proto 0.1362 cmp 0.1548 con 4.2131
+  clients  100/200 | S1 CE 0.1430 | S2 CE 0.2254 | S3 proto 0.1738 cmp 0.1592 con 4.4335
+  clients  150/200 | S1 CE 0.1072 | S2 CE 0.1636 | S3 proto 0.1795 cmp 0.1383 con 3.9870
+  clients  200/200 | S1 CE 0.1041 | S2 CE 0.1774 | S3 proto 0.1757 cmp 0.1395 con 3.9255
+  Round 57 | rsu     | RSUs 9 | clients 200/200 (S2 134, 66 one-class) | bank 3/3 local-protos  220 masked 0 | S1 0.1041 acc 0.9707 | S2 0.1774 acc 0.9558 F1 0.9645 | S3 0.1757 acc 0.1233 mF1 0.0732 | E2E 0.2481 | 24.4s
+
+===== ROUND 58 / 100 =====
+  clients   50/200 | S1 CE 0.1284 | S2 CE 0.1643 | S3 proto 0.1861 cmp 0.1518 con 3.5811
+  clients  100/200 | S1 CE 0.0873 | S2 CE 0.1079 | S3 proto 0.2110 cmp 0.1310 con 3.1803
+  clients  150/200 | S1 CE 0.0780 | S2 CE 0.1346 | S3 proto 0.1752 cmp 0.1261 con 3.1209
+  clients  200/200 | S1 CE 0.0876 | S2 CE 0.1087 | S3 proto 0.1610 cmp 0.1134 con 3.1653
+  Round 58 | rsu     | RSUs 9 | clients 200/200 (S2 124, 76 one-class) | bank 3/3 local-protos  195 masked 0 | S1 0.0876 acc 0.9706 | S2 0.1087 acc 0.9530 F1 0.9621 | S3 0.1610 acc 0.1233 mF1 0.0732 | E2E 0.2485 | 22.9s
+
+===== ROUND 59 / 100 =====
+  clients   50/200 | S1 CE 0.0715 | S2 CE 0.0761 | S3 proto 0.2184 cmp 0.1363 con 3.8905
+  clients  100/200 | S1 CE 0.0776 | S2 CE 0.1234 | S3 proto 0.2162 cmp 0.1442 con 3.7284
+  clients  150/200 | S1 CE 0.0666 | S2 CE 0.1336 | S3 proto 0.1997 cmp 0.1349 con 3.5965
+  clients  200/200 | S1 CE 0.0655 | S2 CE 0.1334 | S3 proto 0.2242 cmp 0.1298 con 3.8994
+  Round 59 | rsu     | RSUs 9 | clients 200/200 (S2 137, 63 one-class) | bank 3/3 local-protos  225 masked 0 | S1 0.0655 acc 0.9707 | S2 0.1334 acc 0.9564 F1 0.9650 | S3 0.2242 acc 0.1233 mF1 0.0732 | E2E 0.2488 | 26.6s
+
+===== ROUND 60 / 100 =====
+  clients   50/200 | S1 CE 0.0705 | S2 CE 0.1371 | S3 proto 0.2745 cmp 0.0878 con 3.3742
+  clients  100/200 | S1 CE 0.0700 | S2 CE 0.1154 | S3 proto 0.2576 cmp 0.0771 con 3.7504
+  clients  150/200 | S1 CE 0.0778 | S2 CE 0.1031 | S3 proto 0.2594 cmp 0.0696 con 3.8642
+  clients  200/200 | S1 CE 0.0704 | S2 CE 0.1012 | S3 proto 0.2589 cmp 0.0686 con 3.7215
+  Round 60 | cloud   | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  220 masked 0 | S1 0.0704 acc 0.9704 | S2 0.1012 acc 0.9536 F1 0.9625 | S3 0.2589 acc 0.8336 mF1 0.8109 | E2E 0.6978 | 25.0s
+
+===== ROUND 61 / 100 =====
+  clients   50/200 | S1 CE 0.0726 | S2 CE 0.1153 | S3 proto 0.3204 cmp 0.1004 con 3.9015
+  clients  100/200 | S1 CE 0.0705 | S2 CE 0.1284 | S3 proto 0.3040 cmp 0.0953 con 3.8264
+  clients  150/200 | S1 CE 0.0709 | S2 CE 0.1149 | S3 proto 0.2882 cmp 0.0910 con 4.0491
+  clients  200/200 | S1 CE 0.0655 | S2 CE 0.1048 | S3 proto 0.2869 cmp 0.0910 con 4.0698
+  Round 61 | rsu     | RSUs 9 | clients 200/200 (S2 128, 72 one-class) | bank 3/3 local-protos  234 masked 0 | S1 0.0655 acc 0.9706 | S2 0.1048 acc 0.9551 F1 0.9638 | S3 0.2869 acc 0.8301 mF1 0.7992 | E2E 0.6764 | 24.4s
+
+===== ROUND 62 / 100 =====
+  clients   50/200 | S1 CE 0.0810 | S2 CE 0.1596 | S3 proto 0.3112 cmp 0.0867 con 3.8190
+  clients  100/200 | S1 CE 0.0735 | S2 CE 0.2280 | S3 proto 0.2889 cmp 0.0895 con 3.7470
+  clients  150/200 | S1 CE 0.0710 | S2 CE 0.1956 | S3 proto 0.2861 cmp 0.0968 con 4.0343
+  clients  200/200 | S1 CE 0.0660 | S2 CE 0.1667 | S3 proto 0.2735 cmp 0.0955 con 3.9006
+  Round 62 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  232 masked 0 | S1 0.0660 acc 0.9703 | S2 0.1667 acc 0.9544 F1 0.9632 | S3 0.2735 acc 0.8062 mF1 0.7683 | E2E 0.6971 | 25.2s
+
+===== ROUND 63 / 100 =====
+  clients   50/200 | S1 CE 0.0819 | S2 CE 0.1878 | S3 proto 0.1927 cmp 0.0983 con 4.0069
+  clients  100/200 | S1 CE 0.0668 | S2 CE 0.1645 | S3 proto 0.1967 cmp 0.0971 con 4.1197
+  clients  150/200 | S1 CE 0.0722 | S2 CE 0.1288 | S3 proto 0.2060 cmp 0.0943 con 3.9924
+  clients  200/200 | S1 CE 0.0720 | S2 CE 0.1097 | S3 proto 0.1797 cmp 0.0855 con 3.9367
+  Round 63 | rsu     | RSUs 9 | clients 200/200 (S2 139, 61 one-class) | bank 3/3 local-protos  206 masked 0 | S1 0.0720 acc 0.9703 | S2 0.1097 acc 0.9560 F1 0.9646 | S3 0.1797 acc 0.4617 mF1 0.3655 | E2E 0.4466 | 25.4s
+
+===== ROUND 64 / 100 =====
+  clients   50/200 | S1 CE 0.0484 | S2 CE 0.0646 | S3 proto 0.2162 cmp 0.1190 con 3.9005
+  clients  100/200 | S1 CE 0.0487 | S2 CE 0.0484 | S3 proto 0.2008 cmp 0.1117 con 3.7883
+  clients  150/200 | S1 CE 0.0723 | S2 CE 0.1009 | S3 proto 0.1855 cmp 0.1040 con 4.0732
+  clients  200/200 | S1 CE 0.0646 | S2 CE 0.0968 | S3 proto 0.1949 cmp 0.0957 con 3.9404
+  Round 64 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.0646 acc 0.9697 | S2 0.0968 acc 0.9539 F1 0.9628 | S3 0.1949 acc 0.1233 mF1 0.0732 | E2E 0.2421 | 25.2s
+
+===== ROUND 65 / 100 =====
+  clients   50/200 | S1 CE 0.1010 | S2 CE 0.1596 | S3 proto 0.2237 cmp 0.1340 con 3.6445
+  clients  100/200 | S1 CE 0.0677 | S2 CE 0.1293 | S3 proto 0.2171 cmp 0.1160 con 4.1069
+  clients  150/200 | S1 CE 0.0692 | S2 CE 0.1379 | S3 proto 0.1968 cmp 0.1025 con 4.0465
+  clients  200/200 | S1 CE 0.0725 | S2 CE 0.1318 | S3 proto 0.1831 cmp 0.0963 con 4.0521
+  Round 65 | cluster | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  231 masked 0 | S1 0.0725 acc 0.9704 | S2 0.1318 acc 0.9548 F1 0.9636 | S3 0.1831 acc 0.1233 mF1 0.0732 | E2E 0.2429 | 25.8s
+
+===== ROUND 66 / 100 =====
+  clients   50/200 | S1 CE 0.0537 | S2 CE 0.1938 | S3 proto 0.1838 cmp 0.1627 con 4.1669
+  clients  100/200 | S1 CE 0.0631 | S2 CE 0.1396 | S3 proto 0.1496 cmp 0.1172 con 3.9068
+  clients  150/200 | S1 CE 0.0694 | S2 CE 0.1552 | S3 proto 0.1801 cmp 0.1219 con 3.8272
+  clients  200/200 | S1 CE 0.0759 | S2 CE 0.1488 | S3 proto 0.1574 cmp 0.1107 con 3.5318
+  Round 66 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  216 masked 0 | S1 0.0759 acc 0.9703 | S2 0.1488 acc 0.9550 F1 0.9637 | S3 0.1574 acc 0.1233 mF1 0.0732 | E2E 0.2445 | 24.7s
+
+===== ROUND 67 / 100 =====
+  clients   50/200 | S1 CE 0.0503 | S2 CE 0.0656 | S3 proto 0.2510 cmp 0.1060 con 4.5351
+  clients  100/200 | S1 CE 0.0597 | S2 CE 0.1140 | S3 proto 0.2198 cmp 0.1010 con 4.1254
+  clients  150/200 | S1 CE 0.0556 | S2 CE 0.1151 | S3 proto 0.2422 cmp 0.0966 con 4.1327
+  clients  200/200 | S1 CE 0.0702 | S2 CE 0.1128 | S3 proto 0.2372 cmp 0.1030 con 4.1142
+  Round 67 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  236 masked 0 | S1 0.0702 acc 0.9705 | S2 0.1128 acc 0.9546 F1 0.9634 | S3 0.2372 acc 0.1233 mF1 0.0732 | E2E 0.2513 | 25.3s
+
+===== ROUND 68 / 100 =====
+  clients   50/200 | S1 CE 0.0565 | S2 CE 0.1004 | S3 proto 0.2658 cmp 0.1222 con 3.8488
+  clients  100/200 | S1 CE 0.0606 | S2 CE 0.1253 | S3 proto 0.2195 cmp 0.1121 con 4.0609
+  clients  150/200 | S1 CE 0.0690 | S2 CE 0.1029 | S3 proto 0.1949 cmp 0.1015 con 3.9073
+  clients  200/200 | S1 CE 0.0811 | S2 CE 0.1103 | S3 proto 0.2023 cmp 0.1071 con 4.0944
+  Round 68 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  245 masked 0 | S1 0.0811 acc 0.9707 | S2 0.1103 acc 0.9551 F1 0.9638 | S3 0.2023 acc 0.1233 mF1 0.0732 | E2E 0.2496 | 26.1s
+
+===== ROUND 69 / 100 =====
+  clients   50/200 | S1 CE 0.0694 | S2 CE 0.0747 | S3 proto 0.1989 cmp 0.1076 con 3.2692
+  clients  100/200 | S1 CE 0.0637 | S2 CE 0.1049 | S3 proto 0.1952 cmp 0.1014 con 3.5424
+  clients  150/200 | S1 CE 0.0653 | S2 CE 0.1054 | S3 proto 0.1875 cmp 0.0957 con 3.8738
+  clients  200/200 | S1 CE 0.0769 | S2 CE 0.1235 | S3 proto 0.1768 cmp 0.0955 con 3.9196
+  Round 69 | rsu     | RSUs 9 | clients 200/200 (S2 129, 71 one-class) | bank 3/3 local-protos  236 masked 0 | S1 0.0769 acc 0.9708 | S2 0.1235 acc 0.9548 F1 0.9636 | S3 0.1768 acc 0.1233 mF1 0.0732 | E2E 0.2522 | 25.7s
+
+===== ROUND 70 / 100 =====
+  clients   50/200 | S1 CE 0.0719 | S2 CE 0.0612 | S3 proto 0.2131 cmp 0.0606 con 3.4394
+  clients  100/200 | S1 CE 0.0627 | S2 CE 0.0959 | S3 proto 0.2784 cmp 0.0670 con 3.6940
+  clients  150/200 | S1 CE 0.0720 | S2 CE 0.1198 | S3 proto 0.2604 cmp 0.0673 con 3.7245
+  clients  200/200 | S1 CE 0.0742 | S2 CE 0.1141 | S3 proto 0.2627 cmp 0.0741 con 3.7798
+  Round 70 | cloud   | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  231 masked 0 | S1 0.0742 acc 0.9711 | S2 0.1141 acc 0.9540 F1 0.9629 | S3 0.2627 acc 0.8318 mF1 0.8094 | E2E 0.6684 | 24.0s
+
+===== ROUND 71 / 100 =====
+  clients   50/200 | S1 CE 0.0599 | S2 CE 0.1413 | S3 proto 0.2419 cmp 0.1034 con 4.1807
+  clients  100/200 | S1 CE 0.0591 | S2 CE 0.1113 | S3 proto 0.2519 cmp 0.1000 con 4.4305
+  clients  150/200 | S1 CE 0.0615 | S2 CE 0.1036 | S3 proto 0.2520 cmp 0.0981 con 4.4787
+  clients  200/200 | S1 CE 0.0641 | S2 CE 0.1239 | S3 proto 0.2424 cmp 0.0971 con 4.4013
+  Round 71 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  245 masked 0 | S1 0.0641 acc 0.9709 | S2 0.1239 acc 0.9544 F1 0.9632 | S3 0.2424 acc 0.8301 mF1 0.8119 | E2E 0.6776 | 26.4s
+
+===== ROUND 72 / 100 =====
+  clients   50/200 | S1 CE 0.0656 | S2 CE 0.1680 | S3 proto 0.2129 cmp 0.1445 con 4.2483
+  clients  100/200 | S1 CE 0.0822 | S2 CE 0.1538 | S3 proto 0.2443 cmp 0.1505 con 4.1795
+  clients  150/200 | S1 CE 0.0839 | S2 CE 0.1260 | S3 proto 0.2606 cmp 0.1238 con 4.0772
+  clients  200/200 | S1 CE 0.0880 | S2 CE 0.1257 | S3 proto 0.2491 cmp 0.1245 con 4.0856
+  Round 72 | rsu     | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  216 masked 0 | S1 0.0880 acc 0.9714 | S2 0.1257 acc 0.9562 F1 0.9648 | S3 0.2491 acc 0.8406 mF1 0.8229 | E2E 0.7154 | 25.8s
+
+===== ROUND 73 / 100 =====
+  clients   50/200 | S1 CE 0.0563 | S2 CE 0.1428 | S3 proto 0.1951 cmp 0.0748 con 3.8953
+  clients  100/200 | S1 CE 0.0572 | S2 CE 0.0939 | S3 proto 0.1908 cmp 0.0903 con 4.3187
+  clients  150/200 | S1 CE 0.0578 | S2 CE 0.0921 | S3 proto 0.2124 cmp 0.0969 con 4.3184
+  clients  200/200 | S1 CE 0.0599 | S2 CE 0.1057 | S3 proto 0.2173 cmp 0.0947 con 4.1496
+  Round 73 | rsu     | RSUs 9 | clients 200/200 (S2 129, 71 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0599 acc 0.9710 | S2 0.1057 acc 0.9544 F1 0.9632 | S3 0.2173 acc 0.6349 mF1 0.5479 | E2E 0.5874 | 23.8s
+
+===== ROUND 74 / 100 =====
+  clients   50/200 | S1 CE 0.0467 | S2 CE 0.1020 | S3 proto 0.1358 cmp 0.0777 con 3.0060
+  clients  100/200 | S1 CE 0.0868 | S2 CE 0.1699 | S3 proto 0.2014 cmp 0.0989 con 3.6660
+  clients  150/200 | S1 CE 0.0819 | S2 CE 0.1453 | S3 proto 0.1854 cmp 0.1011 con 3.6709
+  clients  200/200 | S1 CE 0.0807 | S2 CE 0.1426 | S3 proto 0.1983 cmp 0.0995 con 3.8907
+  Round 74 | rsu     | RSUs 9 | clients 200/200 (S2 140, 60 one-class) | bank 3/3 local-protos  227 masked 0 | S1 0.0807 acc 0.9709 | S2 0.1426 acc 0.9557 F1 0.9643 | S3 0.1983 acc 0.4795 mF1 0.3747 | E2E 0.4710 | 27.2s
+
+===== ROUND 75 / 100 =====
+  clients   50/200 | S1 CE 0.0731 | S2 CE 0.1153 | S3 proto 0.1506 cmp 0.0933 con 4.1442
+  clients  100/200 | S1 CE 0.0760 | S2 CE 0.0892 | S3 proto 0.1578 cmp 0.0891 con 4.1948
+  clients  150/200 | S1 CE 0.0884 | S2 CE 0.0977 | S3 proto 0.1752 cmp 0.0906 con 4.1130
+  clients  200/200 | S1 CE 0.0800 | S2 CE 0.0884 | S3 proto 0.1835 cmp 0.0914 con 4.2763
+  Round 75 | cluster | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  225 masked 0 | S1 0.0800 acc 0.9711 | S2 0.0884 acc 0.9551 F1 0.9638 | S3 0.1835 acc 0.4955 mF1 0.3829 | E2E 0.4756 | 28.4s
+
+===== ROUND 76 / 100 =====
+  clients   50/200 | S1 CE 0.0709 | S2 CE 0.1319 | S3 proto 0.1841 cmp 0.0910 con 3.8229
+  clients  100/200 | S1 CE 0.0756 | S2 CE 0.1163 | S3 proto 0.2685 cmp 0.1082 con 4.0030
+  clients  150/200 | S1 CE 0.0643 | S2 CE 0.0935 | S3 proto 0.2281 cmp 0.1001 con 4.0388
+  clients  200/200 | S1 CE 0.0636 | S2 CE 0.1078 | S3 proto 0.2075 cmp 0.1082 con 3.9546
+  Round 76 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  220 masked 0 | S1 0.0636 acc 0.9711 | S2 0.1078 acc 0.9547 F1 0.9635 | S3 0.2075 acc 0.4482 mF1 0.3576 | E2E 0.4600 | 25.1s
+
+===== ROUND 77 / 100 =====
+  clients   50/200 | S1 CE 0.0681 | S2 CE 0.0760 | S3 proto 0.2857 cmp 0.1110 con 3.9961
+  clients  100/200 | S1 CE 0.0778 | S2 CE 0.1068 | S3 proto 0.2683 cmp 0.0960 con 3.9974
+  clients  150/200 | S1 CE 0.0806 | S2 CE 0.1343 | S3 proto 0.2406 cmp 0.0880 con 4.2337
+  clients  200/200 | S1 CE 0.0747 | S2 CE 0.1255 | S3 proto 0.2316 cmp 0.0923 con 4.1327
+  Round 77 | rsu     | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  226 masked 0 | S1 0.0747 acc 0.9708 | S2 0.1255 acc 0.9540 F1 0.9629 | S3 0.2316 acc 0.4198 mF1 0.3407 | E2E 0.4487 | 25.2s
+
+===== ROUND 78 / 100 =====
+  clients   50/200 | S1 CE 0.0642 | S2 CE 0.0935 | S3 proto 0.1643 cmp 0.0988 con 2.9344
+  clients  100/200 | S1 CE 0.0636 | S2 CE 0.0871 | S3 proto 0.1986 cmp 0.0911 con 3.4517
+  clients  150/200 | S1 CE 0.0703 | S2 CE 0.1122 | S3 proto 0.1944 cmp 0.0975 con 3.5375
+  clients  200/200 | S1 CE 0.0812 | S2 CE 0.1088 | S3 proto 0.2024 cmp 0.1021 con 3.6238
+  Round 78 | rsu     | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  209 masked 0 | S1 0.0812 acc 0.9709 | S2 0.1088 acc 0.9547 F1 0.9635 | S3 0.2024 acc 0.3729 mF1 0.3097 | E2E 0.4267 | 22.8s
+
+===== ROUND 79 / 100 =====
+  clients   50/200 | S1 CE 0.1252 | S2 CE 0.1254 | S3 proto 0.1876 cmp 0.0851 con 3.3811
+  clients  100/200 | S1 CE 0.1034 | S2 CE 0.1158 | S3 proto 0.1757 cmp 0.0892 con 2.9002
+  clients  150/200 | S1 CE 0.0911 | S2 CE 0.1244 | S3 proto 0.1731 cmp 0.0897 con 2.7650
+  clients  200/200 | S1 CE 0.0914 | S2 CE 0.1351 | S3 proto 0.1724 cmp 0.0988 con 2.8905
+  Round 79 | rsu     | RSUs 9 | clients 200/200 (S2 130, 70 one-class) | bank 3/3 local-protos  196 masked 0 | S1 0.0914 acc 0.9706 | S2 0.1351 acc 0.9557 F1 0.9644 | S3 0.1724 acc 0.1390 mF1 0.0937 | E2E 0.2693 | 20.4s
+
+===== ROUND 80 / 100 =====
+  clients   50/200 | S1 CE 0.0594 | S2 CE 0.0976 | S3 proto 0.4027 cmp 0.0644 con 3.8262
+  clients  100/200 | S1 CE 0.0656 | S2 CE 0.0992 | S3 proto 0.3946 cmp 0.0614 con 3.8449
+  clients  150/200 | S1 CE 0.0593 | S2 CE 0.0908 | S3 proto 0.4057 cmp 0.0605 con 3.8654
+  clients  200/200 | S1 CE 0.0635 | S2 CE 0.0831 | S3 proto 0.3949 cmp 0.0580 con 3.9729
+  Round 80 | cloud   | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0635 acc 0.9705 | S2 0.0831 acc 0.9553 F1 0.9640 | S3 0.3949 acc 0.8126 mF1 0.7913 | E2E 0.6864 | 21.9s
+
+===== ROUND 81 / 100 =====
+  clients   50/200 | S1 CE 0.0286 | S2 CE 0.0880 | S3 proto 0.2903 cmp 0.0883 con 3.8808
+  clients  100/200 | S1 CE 0.0479 | S2 CE 0.1552 | S3 proto 0.3225 cmp 0.1195 con 4.2381
+  clients  150/200 | S1 CE 0.0540 | S2 CE 0.1324 | S3 proto 0.2901 cmp 0.1030 con 4.1847
+  clients  200/200 | S1 CE 0.0515 | S2 CE 0.1582 | S3 proto 0.2917 cmp 0.1014 con 4.1824
+  Round 81 | rsu     | RSUs 9 | clients 200/200 (S2 122, 78 one-class) | bank 3/3 local-protos  214 masked 0 | S1 0.0515 acc 0.9706 | S2 0.1582 acc 0.9570 F1 0.9654 | S3 0.2917 acc 0.6665 mF1 0.5915 | E2E 0.6017 | 26.0s
+
+===== ROUND 82 / 100 =====
+  clients   50/200 | S1 CE 0.0291 | S2 CE 0.0531 | S3 proto 0.2050 cmp 0.0597 con 3.7775
+  clients  100/200 | S1 CE 0.0658 | S2 CE 0.0695 | S3 proto 0.2119 cmp 0.0847 con 3.9808
+  clients  150/200 | S1 CE 0.0902 | S2 CE 0.0727 | S3 proto 0.2372 cmp 0.0957 con 4.1263
+  clients  200/200 | S1 CE 0.0927 | S2 CE 0.0709 | S3 proto 0.2503 cmp 0.0945 con 4.2490
+  Round 82 | rsu     | RSUs 9 | clients 200/200 (S2 125, 75 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0927 acc 0.9713 | S2 0.0709 acc 0.9557 F1 0.9644 | S3 0.2503 acc 0.4892 mF1 0.3806 | E2E 0.4517 | 33.1s
+
+===== ROUND 83 / 100 =====
+  clients   50/200 | S1 CE 0.0935 | S2 CE 0.2052 | S3 proto 0.2658 cmp 0.1484 con 4.4093
+  clients  100/200 | S1 CE 0.0850 | S2 CE 0.1601 | S3 proto 0.2906 cmp 0.1174 con 3.9921
+  clients  150/200 | S1 CE 0.0800 | S2 CE 0.1792 | S3 proto 0.2587 cmp 0.1133 con 3.6121
+  clients  200/200 | S1 CE 0.0743 | S2 CE 0.1411 | S3 proto 0.2596 cmp 0.1115 con 3.8230
+  Round 83 | rsu     | RSUs 9 | clients 200/200 (S2 144, 56 one-class) | bank 3/3 local-protos  221 masked 0 | S1 0.0743 acc 0.9708 | S2 0.1411 acc 0.9550 F1 0.9637 | S3 0.2596 acc 0.1301 mF1 0.0822 | E2E 0.2458 | 25.1s
+
+===== ROUND 84 / 100 =====
+  clients   50/200 | S1 CE 0.0759 | S2 CE 0.0908 | S3 proto 0.1981 cmp 0.1149 con 4.1917
+  clients  100/200 | S1 CE 0.0697 | S2 CE 0.0840 | S3 proto 0.1964 cmp 0.1003 con 3.9256
+  clients  150/200 | S1 CE 0.0731 | S2 CE 0.1131 | S3 proto 0.1727 cmp 0.0990 con 3.7963
+  clients  200/200 | S1 CE 0.0702 | S2 CE 0.1128 | S3 proto 0.1747 cmp 0.0999 con 3.8761
+  Round 84 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  201 masked 0 | S1 0.0702 acc 0.9709 | S2 0.1128 acc 0.9559 F1 0.9645 | S3 0.1747 acc 0.1233 mF1 0.0732 | E2E 0.2387 | 25.0s
+
+===== ROUND 85 / 100 =====
+  clients   50/200 | S1 CE 0.0587 | S2 CE 0.1140 | S3 proto 0.1109 cmp 0.0667 con 3.9575
+  clients  100/200 | S1 CE 0.0659 | S2 CE 0.1259 | S3 proto 0.1536 cmp 0.0831 con 4.0789
+  clients  150/200 | S1 CE 0.0723 | S2 CE 0.1057 | S3 proto 0.1776 cmp 0.0847 con 4.0013
+  clients  200/200 | S1 CE 0.0739 | S2 CE 0.0968 | S3 proto 0.1950 cmp 0.0858 con 3.9729
+  Round 85 | cluster | RSUs 9 | clients 200/200 (S2 132, 68 one-class) | bank 3/3 local-protos  225 masked 0 | S1 0.0739 acc 0.9713 | S2 0.0968 acc 0.9564 F1 0.9650 | S3 0.1950 acc 0.1233 mF1 0.0732 | E2E 0.2424 | 26.2s
+
+===== ROUND 86 / 100 =====
+  clients   50/200 | S1 CE 0.0752 | S2 CE 0.0464 | S3 proto 0.2420 cmp 0.1002 con 4.2804
+  clients  100/200 | S1 CE 0.0599 | S2 CE 0.0861 | S3 proto 0.2236 cmp 0.1070 con 4.2022
+  clients  150/200 | S1 CE 0.0688 | S2 CE 0.1354 | S3 proto 0.2111 cmp 0.1104 con 4.0690
+  clients  200/200 | S1 CE 0.0628 | S2 CE 0.1232 | S3 proto 0.2138 cmp 0.1083 con 4.1946
+  Round 86 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  219 masked 0 | S1 0.0628 acc 0.9719 | S2 0.1232 acc 0.9539 F1 0.9628 | S3 0.2138 acc 0.1233 mF1 0.0732 | E2E 0.2414 | 25.9s
+
+===== ROUND 87 / 100 =====
+  clients   50/200 | S1 CE 0.0615 | S2 CE 0.0861 | S3 proto 0.1568 cmp 0.0900 con 3.8513
+  clients  100/200 | S1 CE 0.0827 | S2 CE 0.0961 | S3 proto 0.1528 cmp 0.0899 con 3.6821
+  clients  150/200 | S1 CE 0.0720 | S2 CE 0.0972 | S3 proto 0.1365 cmp 0.0798 con 3.7421
+  clients  200/200 | S1 CE 0.0666 | S2 CE 0.1037 | S3 proto 0.1400 cmp 0.0819 con 3.8000
+  Round 87 | rsu     | RSUs 9 | clients 200/200 (S2 137, 63 one-class) | bank 3/3 local-protos  230 masked 0 | S1 0.0666 acc 0.9712 | S2 0.1037 acc 0.9552 F1 0.9640 | S3 0.1400 acc 0.1233 mF1 0.0732 | E2E 0.2434 | 28.0s
+
+===== ROUND 88 / 100 =====
+  clients   50/200 | S1 CE 0.0624 | S2 CE 0.0918 | S3 proto 0.2427 cmp 0.1078 con 3.8374
+  clients  100/200 | S1 CE 0.0644 | S2 CE 0.0889 | S3 proto 0.2352 cmp 0.0993 con 4.2479
+  clients  150/200 | S1 CE 0.0722 | S2 CE 0.1056 | S3 proto 0.2343 cmp 0.1056 con 4.2397
+  clients  200/200 | S1 CE 0.0696 | S2 CE 0.0987 | S3 proto 0.2347 cmp 0.1082 con 4.1646
+  Round 88 | rsu     | RSUs 9 | clients 200/200 (S2 144, 56 one-class) | bank 3/3 local-protos  249 masked 0 | S1 0.0696 acc 0.9713 | S2 0.0987 acc 0.9564 F1 0.9650 | S3 0.2347 acc 0.1233 mF1 0.0732 | E2E 0.2455 | 23.5s
+
+===== ROUND 89 / 100 =====
+  clients   50/200 | S1 CE 0.0884 | S2 CE 0.0874 | S3 proto 0.1860 cmp 0.1035 con 4.3824
+  clients  100/200 | S1 CE 0.0778 | S2 CE 0.0822 | S3 proto 0.1734 cmp 0.1030 con 3.9812
+  clients  150/200 | S1 CE 0.0855 | S2 CE 0.0890 | S3 proto 0.1552 cmp 0.0949 con 3.9695
+  clients  200/200 | S1 CE 0.0935 | S2 CE 0.0910 | S3 proto 0.1729 cmp 0.1001 con 3.8765
+  Round 89 | rsu     | RSUs 9 | clients 200/200 (S2 123, 77 one-class) | bank 3/3 local-protos  226 masked 0 | S1 0.0935 acc 0.9714 | S2 0.0910 acc 0.9558 F1 0.9645 | S3 0.1729 acc 0.1233 mF1 0.0732 | E2E 0.2474 | 22.6s
+
+===== ROUND 90 / 100 =====
+  clients   50/200 | S1 CE 0.0941 | S2 CE 0.1007 | S3 proto 0.1556 cmp 0.0672 con 3.6053
+  clients  100/200 | S1 CE 0.0690 | S2 CE 0.0894 | S3 proto 0.1830 cmp 0.0748 con 3.4904
+  clients  150/200 | S1 CE 0.0630 | S2 CE 0.1095 | S3 proto 0.1849 cmp 0.0676 con 3.3954
+  clients  200/200 | S1 CE 0.0723 | S2 CE 0.1330 | S3 proto 0.1847 cmp 0.0654 con 3.7120
+  Round 90 | cloud   | RSUs 9 | clients 200/200 (S2 140, 60 one-class) | bank 3/3 local-protos  223 masked 0 | S1 0.0723 acc 0.9712 | S2 0.1330 acc 0.9551 F1 0.9639 | S3 0.1847 acc 0.8414 mF1 0.8107 | E2E 0.6788 | 21.7s
+
+===== ROUND 91 / 100 =====
+  clients   50/200 | S1 CE 0.1327 | S2 CE 0.1737 | S3 proto 0.3085 cmp 0.1244 con 4.3954
+  clients  100/200 | S1 CE 0.1070 | S2 CE 0.1277 | S3 proto 0.2434 cmp 0.1077 con 4.1860
+  clients  150/200 | S1 CE 0.0914 | S2 CE 0.1104 | S3 proto 0.2190 cmp 0.0912 con 4.0674
+  clients  200/200 | S1 CE 0.0756 | S2 CE 0.0958 | S3 proto 0.2092 cmp 0.0867 con 4.0125
+  Round 91 | rsu     | RSUs 9 | clients 200/200 (S2 127, 73 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0756 acc 0.9707 | S2 0.0958 acc 0.9572 F1 0.9657 | S3 0.2092 acc 0.8402 mF1 0.8132 | E2E 0.6872 | 21.8s
+
+===== ROUND 92 / 100 =====
+  clients   50/200 | S1 CE 0.0459 | S2 CE 0.1170 | S3 proto 0.1730 cmp 0.1104 con 3.7861
+  clients  100/200 | S1 CE 0.0442 | S2 CE 0.0879 | S3 proto 0.1734 cmp 0.1000 con 3.8497
+  clients  150/200 | S1 CE 0.0520 | S2 CE 0.0923 | S3 proto 0.1611 cmp 0.0970 con 3.7134
+  clients  200/200 | S1 CE 0.0569 | S2 CE 0.1000 | S3 proto 0.1703 cmp 0.0999 con 3.7093
+  Round 92 | rsu     | RSUs 9 | clients 200/200 (S2 124, 76 one-class) | bank 3/3 local-protos  211 masked 0 | S1 0.0569 acc 0.9712 | S2 0.1000 acc 0.9571 F1 0.9656 | S3 0.1703 acc 0.8407 mF1 0.8102 | E2E 0.6910 | 22.4s
+
+===== ROUND 93 / 100 =====
+  clients   50/200 | S1 CE 0.0987 | S2 CE 0.1026 | S3 proto 0.0782 cmp 0.0836 con 3.7567
+  clients  100/200 | S1 CE 0.0742 | S2 CE 0.1161 | S3 proto 0.1303 cmp 0.0984 con 3.8728
+  clients  150/200 | S1 CE 0.0634 | S2 CE 0.1390 | S3 proto 0.1355 cmp 0.0966 con 3.6475
+  clients  200/200 | S1 CE 0.0577 | S2 CE 0.1241 | S3 proto 0.1445 cmp 0.1007 con 3.6381
+  Round 93 | rsu     | RSUs 9 | clients 200/200 (S2 138, 62 one-class) | bank 3/3 local-protos  218 masked 0 | S1 0.0577 acc 0.9710 | S2 0.1241 acc 0.9574 F1 0.9658 | S3 0.1445 acc 0.8430 mF1 0.8186 | E2E 0.6961 | 25.2s
+
+===== ROUND 94 / 100 =====
+  clients   50/200 | S1 CE 0.0473 | S2 CE 0.0749 | S3 proto 0.1279 cmp 0.0998 con 4.1170
+  clients  100/200 | S1 CE 0.1053 | S2 CE 0.0865 | S3 proto 0.1363 cmp 0.0954 con 3.8548
+  clients  150/200 | S1 CE 0.1005 | S2 CE 0.0714 | S3 proto 0.1570 cmp 0.0972 con 4.0850
+  clients  200/200 | S1 CE 0.0879 | S2 CE 0.0859 | S3 proto 0.1531 cmp 0.0942 con 4.0622
+  Round 94 | rsu     | RSUs 9 | clients 200/200 (S2 135, 65 one-class) | bank 3/3 local-protos  242 masked 0 | S1 0.0879 acc 0.9712 | S2 0.0859 acc 0.9584 F1 0.9668 | S3 0.1531 acc 0.8442 mF1 0.8279 | E2E 0.7216 | 27.8s
+
+===== ROUND 95 / 100 =====
+  clients   50/200 | S1 CE 0.0477 | S2 CE 0.0886 | S3 proto 0.1876 cmp 0.0911 con 4.4494
+  clients  100/200 | S1 CE 0.0524 | S2 CE 0.0774 | S3 proto 0.1618 cmp 0.0947 con 4.2457
+  clients  150/200 | S1 CE 0.0554 | S2 CE 0.0891 | S3 proto 0.1534 cmp 0.0965 con 3.8878
+  clients  200/200 | S1 CE 0.0611 | S2 CE 0.1141 | S3 proto 0.1501 cmp 0.1066 con 3.9688
+  Round 95 | cluster | RSUs 9 | clients 200/200 (S2 126, 74 one-class) | bank 3/3 local-protos  225 masked 0 | S1 0.0611 acc 0.9711 | S2 0.1141 acc 0.9575 F1 0.9659 | S3 0.1501 acc 0.8482 mF1 0.8334 | E2E 0.7426 | 26.3s
+
+===== ROUND 96 / 100 =====
+  clients   50/200 | S1 CE 0.0815 | S2 CE 0.1343 | S3 proto 0.1278 cmp 0.1232 con 3.3063
+  clients  100/200 | S1 CE 0.0919 | S2 CE 0.1282 | S3 proto 0.1284 cmp 0.1081 con 3.5792
+  clients  150/200 | S1 CE 0.0848 | S2 CE 0.1253 | S3 proto 0.1287 cmp 0.0996 con 3.7614
+  clients  200/200 | S1 CE 0.0856 | S2 CE 0.1212 | S3 proto 0.1528 cmp 0.1004 con 4.0164
+  Round 96 | rsu     | RSUs 9 | clients 200/200 (S2 133, 67 one-class) | bank 3/3 local-protos  224 masked 0 | S1 0.0856 acc 0.9716 | S2 0.1212 acc 0.9566 F1 0.9651 | S3 0.1528 acc 0.8373 mF1 0.8182 | E2E 0.7620 | 23.0s
+
+===== ROUND 97 / 100 =====
+  clients   50/200 | S1 CE 0.0849 | S2 CE 0.0561 | S3 proto 0.1961 cmp 0.0917 con 3.7082
+  clients  100/200 | S1 CE 0.0977 | S2 CE 0.0956 | S3 proto 0.1570 cmp 0.0927 con 3.9219
+  clients  150/200 | S1 CE 0.0974 | S2 CE 0.0787 | S3 proto 0.1274 cmp 0.0798 con 3.9761
+  clients  200/200 | S1 CE 0.1028 | S2 CE 0.0829 | S3 proto 0.1317 cmp 0.0847 con 3.9987
+  Round 97 | rsu     | RSUs 9 | clients 200/200 (S2 134, 66 one-class) | bank 3/3 local-protos  221 masked 0 | S1 0.1028 acc 0.9713 | S2 0.0829 acc 0.9555 F1 0.9642 | S3 0.1317 acc 0.8014 mF1 0.7658 | E2E 0.7457 | 24.4s
+
+===== ROUND 98 / 100 =====
+  clients   50/200 | S1 CE 0.0745 | S2 CE 0.1155 | S3 proto 0.1734 cmp 0.1099 con 3.9729
+  clients  100/200 | S1 CE 0.0636 | S2 CE 0.1411 | S3 proto 0.1564 cmp 0.1098 con 3.8776
+  clients  150/200 | S1 CE 0.0752 | S2 CE 0.1800 | S3 proto 0.1438 cmp 0.1246 con 3.6703
+  clients  200/200 | S1 CE 0.0707 | S2 CE 0.2039 | S3 proto 0.1369 cmp 0.1244 con 3.5573
+  Round 98 | rsu     | RSUs 9 | clients 200/200 (S2 130, 70 one-class) | bank 3/3 local-protos  201 masked 0 | S1 0.0707 acc 0.9710 | S2 0.2039 acc 0.9577 F1 0.9660 | S3 0.1369 acc 0.7099 mF1 0.6515 | E2E 0.6681 | 22.5s
+
+===== ROUND 99 / 100 =====
+  clients   50/200 | S1 CE 0.0821 | S2 CE 0.1220 | S3 proto 0.0966 cmp 0.0762 con 3.7331
+  clients  100/200 | S1 CE 0.0673 | S2 CE 0.0961 | S3 proto 0.1454 cmp 0.0916 con 3.9863
+  clients  150/200 | S1 CE 0.0939 | S2 CE 0.1187 | S3 proto 0.1729 cmp 0.0968 con 3.9860
+  clients  200/200 | S1 CE 0.0950 | S2 CE 0.1051 | S3 proto 0.1885 cmp 0.1040 con 3.9298
+  Round 99 | rsu     | RSUs 9 | clients 200/200 (S2 136, 64 one-class) | bank 3/3 local-protos  207 masked 0 | S1 0.0950 acc 0.9713 | S2 0.1051 acc 0.9559 F1 0.9645 | S3 0.1885 acc 0.6290 mF1 0.5467 | E2E 0.5953 | 23.0s
+
+===== ROUND 100 / 100 =====
+  clients   50/200 | S1 CE 0.1191 | S2 CE 0.0974 | S3 proto 0.2793 cmp 0.0872 con 3.2169
+  clients  100/200 | S1 CE 0.1027 | S2 CE 0.1413 | S3 proto 0.2707 cmp 0.0921 con 3.7610
+  clients  150/200 | S1 CE 0.0975 | S2 CE 0.1453 | S3 proto 0.2972 cmp 0.0903 con 3.7387
+  clients  200/200 | S1 CE 0.0900 | S2 CE 0.1335 | S3 proto 0.2953 cmp 0.0886 con 3.8985
+  Round 100 | cloud   | RSUs 9 | clients 200/200 (S2 140, 60 one-class) | bank 3/3 local-protos  247 masked 0 | S1 0.0900 acc 0.9715 | S2 0.1335 acc 0.9561 F1 0.9647 | S3 0.2953 acc 0.8534 mF1 0.8336 | E2E 0.7324 | 22.5s
+
+  STAGE-3 STABILITY ACROSS THE AGGREGATION CYCLE
+    (rounds from the first global merge onward: 91)
+    validation macro F1, cloud rounds      : 0.7898  (n=10)
+    validation macro F1, all other rounds  : 0.3279  (n=81)
+    best round                             : 0.8336
+    rounds below half the best round       : 56 of 91
+    WARNING: Stage 3 is markedly worse between global merges than at them.
+    That is the signature of a prototype bank that is older than the encoder
+    scoring against it -- prototypes are coordinates in the space that built them.
+
+  evaluating the system from round 96, selected on validation only
+
+============================================================================
+4  EVALUATION
+============================================================================
+  Stage-1 threshold : 0.0425  (FPR budget 0.01, met)
+  Stage-2 threshold : 0.0195  (FPR budget 0.05, met)
+  Stage-3 tau       : -4.1780  (retains 0.95 of validation attack windows)
+
+----------------------------------------------------------------------------
+CLASSIFICATION 1 — STAGE 1, BINARY (benign vs abnormal: malfunction or attack)
+----------------------------------------------------------------------------
+  windows 300,000
+  decision threshold (validation-calibrated): 0.0425
+  accuracy 0.9655
+
+  class                    support     prec      rec       F1      FPR      FNR
+  benign                   180,996   0.9538   0.9908   0.9719   0.0730   0.0092
+  abnormal                 119,004   0.9851   0.9270   0.9552   0.0092   0.0730
+
+  macro (all labels)       300,000   0.9694   0.9589   0.9636   0.0411   0.0411
+  weighted                 300,000   0.9662   0.9655   0.9653   0.0477   0.0345
+
+  confusion matrix, rows = true, cols = predicted
+  column order: benign | abnormal
+[[179327   1669]
+ [  8686 110318]]
+
+----------------------------------------------------------------------------
+CLASSIFICATION 2 — STAGE 2 ALONE, MALFUNCTION vs ATTACK (every truly abnormal window reaches Stage 2, so Stage 1's misses are not counted against it)
+----------------------------------------------------------------------------
+  windows 119,004
+  decision threshold (validation-calibrated): 0.0195
+  accuracy 0.9550
+
+  class                    support     prec      rec       F1      FPR      FNR
+  malfunction               41,111   0.9148   0.9592   0.9365   0.0472   0.0408
+  attack                    77,893   0.9779   0.9528   0.9652   0.0408   0.0472
+
+  macro (all labels)       119,004   0.9463   0.9560   0.9508   0.0440   0.0440
+  weighted                 119,004   0.9561   0.9550   0.9553   0.0430   0.0450
+
+  confusion matrix, rows = true, cols = predicted
+  column order: malfunction | attack
+[[39434  1677]
+ [ 3673 74220]]
+
+----------------------------------------------------------------------------
+CLASSIFICATION 3 — STAGE 3 ALONE, ATTACK FAMILY (every true attack window reaches Stage 3, so the misses of Stages 1 and 2 are not counted against it)
+----------------------------------------------------------------------------
+  windows 77,893
+  accuracy 0.8232
+
+  class                    support     prec      rec       F1      FPR      FNR
+  Freeze/Replay              9,599   0.6208   0.9183   0.7408   0.0789   0.0817
+  DoS                       30,259   0.8857   0.7822   0.8307   0.0642   0.2178
+  Sybil                     38,035   0.8558   0.8318   0.8436   0.1337   0.1682
+
+  macro (all labels)        77,893   0.7874   0.8441   0.8051   0.0922   0.1559
+  weighted                  77,893   0.8384   0.8232   0.8260   0.0999   0.1768
+
+  confusion matrix, rows = true, cols = predicted
+  column order: Freeze/Replay | DoS | Sybil
+[[ 8815   482   302]
+ [ 1562 23669  5028]
+ [ 3823  2574 31638]]
+
+----------------------------------------------------------------------------
+CLASSIFICATION 3b — STAGE 3 ALONE, WITH REJECTION (the same windows and the same model as above, with tau applied)
+----------------------------------------------------------------------------
+  windows 77,893
+  accuracy 0.8053
+
+  class                    support     prec      rec       F1      FPR      FNR
+  Freeze/Replay              9,599   0.7389   0.9087   0.8151   0.0451   0.0913
+  DoS                       30,259   0.8954   0.7645   0.8248   0.0567   0.2355
+  Sybil                     38,035   0.8701   0.8116   0.8398   0.1157   0.1884
+  (REJECTED is an outcome, not a true class: no window carries it as a label, so it has no row here and is excluded from every average. Its count is in the error breakdown below.)
+
+  macro (all labels)        77,893   0.8348   0.8283   0.8266   0.0725   0.1717
+  weighted                  77,893   0.8638   0.8053   0.8309   0.0841   0.1947
+
+  confusion matrix, rows = true, cols = predicted
+  column order: REJECTED | Freeze/Replay | DoS | Sybil
+[[    0     0     0     0]
+ [  104  8723   481   291]
+ [ 2255   552 23133  4319]
+ [ 2414  2530  2221 30870]]
+    windows rejected: 4,773 of 77,893  (0.0613)
+
+----------------------------------------------------------------------------
+CLASSIFICATION 4 — END-TO-END CASCADE (Stage 1 gate, Stage 2 malfunction/attack, Stage 3 family, then rejection)
+----------------------------------------------------------------------------
+  windows 300,000
+  decision threshold (validation-calibrated): 0.0425
+  accuracy 0.9046
+
+  class                    support     prec      rec       F1      FPR      FNR
+  benign                   180,996   0.9538   0.9908   0.9719   0.0730   0.0092
+  malfunction               41,111   0.9037   0.8338   0.8673   0.0141   0.1662
+  Freeze/Replay              9,599   0.4848   0.4025   0.4399   0.0141   0.5975
+  DoS                       30,259   0.8954   0.7645   0.8248   0.0100   0.2355
+  Sybil                     38,035   0.8678   0.8096   0.8377   0.0179   0.1904
+  (REJECTED is an outcome, not a true class: no window carries it as a label, so it has no row here and is excluded from every average. Its count is in the error breakdown below.)
+
+  macro (all labels)       300,000   0.8211   0.7602   0.7883   0.0258   0.2398
+  macro (attacks only)      77,893   0.7493   0.6589   0.7008   0.0140   0.3411
+  weighted                 300,000   0.9151   0.9046   0.9087   0.0497   0.0954
+
+  error breakdown required by the methodology
+    Stage-1 false negatives (abnormal called benign):     8,686  0.0730
+    Stage-1 false positives (benign called abnormal):     1,669  0.0092
+    Stage-2 malfunction escaping as attack         :     1,073  0.0304  of the 35,350 that reached Stage 2
+    Stage-2 attack written off as malfunction      :     2,363  0.0315  of the 74,968 that reached Stage 2
+    Stage-3 rejected windows                       :     4,766  0.0644  of the 74,056 that reached Stage 3
+
+  WHAT STAGE 1 DROPS, BY TRUE CLASS  (called benign)
+    class                    support   dropped     rate
+    malfunction               41,111     5,761   0.1401
+    Freeze/Replay              9,599     2,913   0.3035
+    DoS                       30,259         0   0.0000
+    Sybil                     38,035        12   0.0003
+    all attacks               77,893     2,925   0.0376
+    Stage-1 recall on ATTACK windows alone: 0.9624  -- the headline FNR mixes malfunctions in with these
+
+  WHAT STAGE 2 WRITES OFF AS MALFUNCTION, BY FAMILY
+    family                  reached S2  called malf     rate
+    Freeze/Replay                6,686        1,947   0.2912
+    DoS                         30,259            7   0.0002
+    Sybil                       38,023          409   0.0108
+
+  END-TO-END LOSS PER FAMILY  (Stage 3 alone with tau, vs the whole cascade)
+    family                   S3 alone  end to end     lost  share of loss
+    Freeze/Replay               8,723       3,864    4,859         0.9844
+    DoS                        23,133      23,133        0         0.0000
+    Sybil                      30,870      30,793       77         0.0156
+    a loss concentrated in one family is a boundary that the labels do not separate,
+    not a model that is too small -- read this row before changing any architecture
+
+  WHERE THE LEAKED BENIGN WENT  (benign windows Stage 1 passed)
+    leaked past Stage 1                            :     1,669
+      -> called MALFUNCTION (flagged for service) :   1,291  0.7735
+      -> REJECTED by tau                          :       0  0.0000
+      -> given an ATTACK name (an accusation)     :     378  0.2265
+           Freeze/Replay             378
+
+----------------------------------------------------------------------------
+CLASSIFICATION 5 — FEW-SHOT FAMILY ASSIGNMENT OF UNSEEN ATTACKS
+----------------------------------------------------------------------------
+    A11 DataReplay           -> Freeze/Replay
+    A13 DoS                  -> DoS
+    A18 DoSRandomSybil       -> Sybil
+  one withheld attack per Stage-3 family, so all three face the same 3-way choice and stay comparable with each other
+  withheld windows available: A11 36,991  A13 159,611  A18 103,398
+
+     K         A11         A13         A18        mean
+     1      0.9890      0.5750      0.9990      0.8543
+     5      1.0000      0.7540      1.0000      0.9180
+    10      0.9990      0.7720      1.0000      0.9237
+    20      0.9980      0.7720      1.0000      0.9233
+
+  the value is the share of that attack's windows placed in its
+  own family; 200 episodes x 5 queries each, support and query disjoint within every episode
+
+============================================================================
+done in 52.0 min
+figures -> E:\Dataset\new\figures
+full terminal log -> E:\Dataset\new\run_log.txt
+============================================================================

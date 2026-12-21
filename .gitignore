@@ -1,0 +1,13 @@
+# Raw / processed datasets (too large for GitHub)
+Dataset/
+VeReMi-Dataset/
+*.csv
+*.parquet
+*.npz
+
+# Python
+__pycache__/
+*.pyc
+
+# Office temp files
+~$*
