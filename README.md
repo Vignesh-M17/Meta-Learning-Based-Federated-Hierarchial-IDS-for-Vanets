@@ -71,7 +71,7 @@ These numbers come from a full run on `MixAll_0024` (CUDA GPU, seed 42, 52 minut
 | [`new/`](new/) | Output of the full `Krun.py` run: the log and 20 figures. |
 | [`hfids_stage1/`](hfids_stage1/) | Output of the Stage-1 sweep. |
 | [`VeReMi_Measurement_Report.md`](VeReMi_Measurement_Report.md) | Measurements of the dataset's structure, all taken directly from the files. |
-| `*.drawio`, `*.jpg` | Architecture and system diagrams. The `.drawio` files open in [diagrams.net](https://app.diagrams.net). |
+| `Architecture Diagram.jpg`, `System Diagram.jpg` | Architecture and system diagrams. |
 
 ## Dataset
 
